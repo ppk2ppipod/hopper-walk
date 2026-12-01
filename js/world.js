@@ -199,11 +199,17 @@ export function buildWorld(scene, opt = {}) {
   // 빛과 그림자가 이미 표면에 그려져 있으므로 여기서는 그대로 보여 주기만 한다.
   set(0, k => {
     k.col(-11, 30, -10.5, 3.3, 0.14); k.col(-6.4, 12.2, -6.9, 0.12, 4.12);
-    new GLTFLoader().load('assets/nighthawks.glb', g => {
+    // 유리: 정면에서는 거의 보이지 않고, 비스듬히 볼수록 푸르스름하게 비친다 (둥근 모서리에서 유리가 드러난다)
+    const glassMat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide,
+      vertexShader: 'varying vec3 vN, vV, vW; void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; vN = normalize(mat3(modelMatrix) * normal); vV = normalize(cameraPosition - w.xyz); gl_Position = projectionMatrix * viewMatrix * w; }',
+      fragmentShader: 'varying vec3 vN, vV, vW; void main(){ float f = pow(1.0 - abs(dot(normalize(vN), normalize(vV))), 3.0); float st = smoothstep(0.6, 0.95, sin(vW.x * 0.8 + vW.y * 1.6 + vW.z * 0.5) * 0.5 + 0.5); vec3 c = mix(vec3(0.20, 0.34, 0.31), vec3(0.50, 0.66, 0.60), f); gl_FragColor = vec4(c, 0.03 + 0.34 * f + 0.03 * st); }' });
+    // 형광등의 아주 미세한 밝기 변화 (알아차리기 어려울 만큼)
+    const lit0 = []; k.anim((dt, t) => { const c = 1 + 0.010 * Math.sin(t * 0.9) + 0.005 * Math.sin(t * 7.3 + 1.0); for (const m of lit0) m.color.setScalar(c); });
+    new GLTFLoader().load('assets/nighthawks.glb?v=3', g => {
       g.scene.traverse(me => {
         if (!me.isMesh) return;
-        if (me.name.startsWith('nh_glass')) { me.material = new THREE.MeshBasicMaterial({ color: 0xa8c8ba, transparent: true, opacity: 0.06, depthWrite: false, side: THREE.DoubleSide }); me.renderOrder = 3; }
-        else { const map = me.material.map; me.material = new THREE.MeshBasicMaterial({ map, side: THREE.DoubleSide }); }
+        if (me.name.startsWith('nh_glass')) { me.material = glassMat; me.renderOrder = 3; }
+        else { const map = me.material.map; me.material = new THREE.MeshBasicMaterial({ map, side: THREE.DoubleSide }); if (/nh_(interior|props|fig)/.test(me.name)) lit0.push(me.material); }
         me.castShadow = me.receiveShadow = false;
       });
       g.scene.position.set(k.o.x, 0, k.o.z); k.g.add(g.scene);

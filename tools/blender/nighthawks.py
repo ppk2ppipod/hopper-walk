@@ -119,7 +119,7 @@ def metaobj(name, build, m, at, yaw):
     o.data.materials.append(m)
     return o
 
-def figure(name, at, yaw, pose, cloth, skin, hair=None, hat=None, bare_arms=False, cap=None):
+def figure(name, at, yaw, pose, cloth, skin, hair=None, hat=None, bare_arms=False, cap=None, long=False):
     """앉거나 숙인 사람. 앞쪽은 -Y. 옷·살·머리칼을 따로 빚어 서로 다른 색면이 되게 한다."""
     P = pose
     def cloth_part(mb):
@@ -144,6 +144,8 @@ def figure(name, at, yaw, pose, cloth, skin, hair=None, hat=None, bare_arms=Fals
         o.parent = None; o.location = Vector(at) + Vector((math.cos(yaw) * o.location.x - math.sin(yaw) * o.location.y, math.sin(yaw) * o.location.x + math.cos(yaw) * o.location.y, o.location.z)); o.rotation_euler = (0, 0, yaw); return o
     if hair:
         place(ball(name + '_hair', hx, hy + 0.022, hz + 0.02, 0.112, hair, 'fig', 0.95, 1.0, 1.0))
+        if long:   # 어깨까지 내려오는 머리
+            place(ball(name + '_hair2', hx, hy + 0.06, hz - 0.06, 0.118, hair, 'fig', 1.05, 0.8, 1.15)); place(ball(name + '_hair3', hx, hy + 0.075, hz - 0.17, 0.10, hair, 'fig', 1.15, 0.7, 1.0))
     if hat:      # 중절모: 낮은 원통 + 넓은 챙
         place(cyl(name + '_hatc', hx, hy, hz + 0.075, hz + 0.19, 0.105, hat, 'fig', r2=0.094))
         place(cyl(name + '_hatb', hx, hy, hz + 0.07, hz + 0.085, 0.185, hat, 'fig'))
@@ -160,85 +162,110 @@ BEND = dict(chest=(0, -0.22, 1.20), belly=(0, -0.08, 1.02), hips=(0, 0.04, 0.90)
 
 # ---------------------------------------------------------------- 장면
 Y0 = 0.14                                   # 보도 높이
-C = dict(wall='#dcd28c', ceil='#efe9c4', floor='#7f8866', tile='#1c3a30', fascia='#27493c', sill='#2f5a48', cherry='#6e3019', cherryT='#8b4a2a',
-         stool='#7a4424', metal='#a9aca0', door='#b9893c', walk='#93a593', curb='#566a5e', road='#232d2b', brick='#6c2c22', shop='#254438',
-         pane='#0d1614', shade='#3a5f47', trim='#4a332a', cup='#e2dfd0', suit='#262d38', suit2='#232a3a', red='#a92e26', white='#d6d2c2',
-         skin='#cf9c7c', skinW='#e0b79a', hairR='#a4532a', hairB='#b08a4a', hat='#8d8e86', hat2='#3b3c40', sign='#1b3229')
+C = dict(wall='#dcd28c', ceil='#efe9c4', floor='#7f8866', tile='#1c3a30', fascia='#27493c', sill='#2f5a48', cherry='#5a2414', cherryT='#70341f',
+         stool='#7a4424', metal='#a9aca0', door='#b9893c', walk='#93a593', curb='#566a5e', road='#465850', brick='#6c2c22', shop='#254438',
+         pane='#0d1614', shade='#3a5f47', trim='#4a332a', cup='#e2dfd0', suit='#262d38', suit2='#232a3a', red='#a92e26', white='#aaa697',
+         skin='#b9825f', skinW='#cc9c7e', hairR='#9a3f1c', hairB='#b08a4a', hat='#6c6d67', hat2='#3b3c40', sign='#1b3229')
 TEXOF = dict(wall='plaster', ceil='plaster', floor='plaster', walk='plaster', road='plaster', tile='green', fascia='green', sill='green', shop='green', sign='green', brick='brick', cherry='wood', cherryT='wood', stool='wood', door='wood')
 M = {k: mat(k, v, tex=TEXOF.get(k), tscale=(0.35 if k == 'brick' else 0.5), amount=(0.3 if k == 'brick' else 0.2)) for k, v in C.items()}
 
 # 보도(모퉁이가 둥글다)와 도로
 arc = [(-8 + 3 * math.cos(math.pi / 2 + i * math.pi / 24), -0.3 - 3 * math.sin(math.pi / 2 + i * math.pi / 24)) for i in range(13)]
 poly('walk', [(30, -3.3)] + arc + [(-11, 10.5), (30, 10.5)], 0, Y0, M['walk'], 'ground')
-box('road', -40, 40, -16, 36, -0.3, 0.0, M['road'], 'far')
+box('road', -64, 40, -24, 40, -0.3, 0.0, M['road'], 'far')
 box('walk_far', -60, 40, 19.5, 34, 0, Y0, M['walk'], 'ground')
 
 # 식당의 윤곽: 긴 앞 유리 → 둥근 모서리 → 비스듬한 뒤 유리 → 뒷벽
 cx, cy, R = -4.0, 2.2, 2.2
-OUT = [(12, 0), (cx, 0)] + [(cx + R * math.cos(math.radians(90 + i * 7.75)), cy - R * math.sin(math.radians(90 + i * 7.75))) for i in range(1, 21)] + [(1.5, 6.6)]
+OUT = [(12, 0), (cx, 0)] + [(cx + R * math.cos(math.radians(90 + i * 7.75)), cy - R * math.sin(math.radians(90 + i * 7.75))) for i in range(1, 21)] + [(0.8, 6.6)]
 strip('base', OUT, Y0, 0.95, M['tile'], 'shell', thick=0.22)
 strip('sill', OUT, 0.95, 1.0, M['sill'], 'shell', thick=0.30)
-strip('fascia', OUT, 3.3, 4.12, M['fascia'], 'shell', thick=0.26)
-strip('trim', OUT, 3.26, 3.32, M['sill'], 'shell', thick=0.34)
+strip('fascia', OUT, 2.75, 3.4, M['fascia'], 'shell', thick=0.26)
+strip('trim', OUT, 2.71, 2.77, M['sill'], 'shell', thick=0.34)
 RING = OUT + [(12, 6.6)]
 poly('floor', RING, Y0, Y0 + 0.02, M['floor'], 'interior')
-poly('ceil', RING, 3.3, 3.34, M['ceil'], 'interior')
-poly('roof', [(p[0], p[1]) for p in RING], 4.1, 4.16, M['fascia'], 'shell')
-box('backwall', 1.5, 12.2, 6.6, 6.85, Y0, 3.3, M['wall'], 'interior')
-box('endwall', 12.0, 12.2, 0, 6.6, Y0, 4.12, M['wall'], 'interior')
-for i, (x, y) in enumerate([(4.3, 0), (9.2, 0), (cx, 0), OUT[-2]]):
-    box(f'mull{i}', x - 0.045, x + 0.045, y - 0.045, y + 0.045, 0.95, 3.3, M['fascia'], 'shell')
-box('sign', 1.0, 9.8, -0.17, -0.14, 3.42, 4.02, M['sign'], 'shell')
-GOLD = mat('gold', '#c9b06a')
-for (a0, a1, b0, b1) in [(1.0, 9.8, 3.42, 3.45), (1.0, 9.8, 3.99, 4.02), (1.0, 1.03, 3.42, 4.02), (9.77, 9.8, 3.42, 4.02)]: box('signB', a0, a1, -0.185, -0.17, b0, b1, GOLD, 'shell')
-for i in range(9): box('signL%d' % i, 1.9 + i * 0.82 + (0.5 if i > 3 else 0), 2.45 + i * 0.82 + (0.5 if i > 3 else 0), -0.185, -0.17, 3.58, 3.86, GOLD, 'shell')
+poly('ceil', RING, 2.75, 2.79, M['ceil'], 'interior')
+poly('roof', [(p[0], p[1]) for p in RING], 3.38, 3.44, M['fascia'], 'shell')
+box('backwall', 0.8, 12.2, 6.6, 6.85, Y0, 2.75, M['wall'], 'interior')
+box('endwall', 12.0, 12.2, 0, 6.6, Y0, 3.4, M['wall'], 'interior')
+for i, (x, y) in enumerate([(2.75, 0), (7.4, 0), (cx, 0), OUT[-2]]):
+    box(f'mull{i}', x - 0.045, x + 0.045, y - 0.045, y + 0.045, 0.95, 2.75, M['fascia'], 'shell')
+# 간판: 원작처럼 지붕 위에 따로 선 긴 갈색 판. 어둠에 묻히지 않도록 스스로 조금 밝다.
+SIGN = mat('signboard', '#4d3622', emit=0.42); GOLD = mat('gold', '#d0b56c', emit=0.62)
+box('sign', -3.9, 9.8, -0.16, -0.08, 3.44, 4.12, SIGN, 'shell')
+for (a0, a1, b0, b1) in [(-3.9, 9.8, 3.44, 3.48), (-3.9, 9.8, 4.08, 4.12)]: box('signB', a0, a1, -0.175, -0.16, b0, b1, GOLD, 'shell')
+def sign_text(body, x0, width, z, size):
+    bpy.ops.object.text_add(location=(x0, -0.165, z), rotation=(math.pi / 2, 0, 0))
+    o = bpy.context.object; o.data.body = body; o.data.size = size; o.data.extrude = 0.008; o.data.space_character = 1.3
+    bpy.ops.object.convert(target='MESH'); o = bpy.context.object; o.name = 'signT_' + body[:4]
+    if o.dimensions.x > 0: o.scale.x = width / o.dimensions.x
+    bpy.ops.object.transform_apply(scale=True)
+    return finish(o, GOLD, 'shell')
+sign_text('PHILLIES', -2.4, 2.5, 3.60, 0.42)
+sign_text('Only 5c', -3.65, 0.8, 3.56, 0.20)
 # 카운터(가운데가 빈 긴 고리)와 의자
-for i, (x0, x1, y0, y1) in enumerate([(-3.2, 10.4, 1.4, 2.0), (-0.6, 10.4, 4.0, 4.6), (-3.2, -2.6, 2.0, 3.4), (9.8, 10.4, 2.0, 4.0)]):
+for i, (x0, x1, y0, y1) in enumerate([(-3.2, 10.4, 1.4, 2.0), (-2.0, 10.4, 4.0, 4.6), (-3.2, -2.6, 2.0, 3.4), (9.8, 10.4, 2.0, 4.0)]):
     box(f'ctr{i}', x0, x1, y0, y1, Y0, 1.08, M['cherry'], 'props', bevel=0.02)
     box(f'ctrT{i}', x0 - 0.07, x1 + 0.07, y0 - 0.07, y1 + 0.07, 1.08, 1.14, M['cherryT'], 'props', bevel=0.02)
-poly('ctrDiag', [(-3.2, 3.4), (-2.6, 3.1), (-0.6, 4.0), (-0.6, 4.67)], Y0, 1.14, M['cherry'], 'props')
-STOOLS = [(-2, 0.85), (-0.6, 0.85), (0.8, 0.85), (2.2, 0.85), (3.6, 0.85), (5, 0.85), (6.4, 0.85), (7.8, 0.85), (1.4, 5.25), (2.5, 5.25), (3.6, 5.25), (4.7, 5.25), (5.8, 5.25), (7, 5.25)]
+poly('ctrDiag', [(-3.2, 3.4), (-2.6, 3.1), (-2.0, 4.0), (-2.0, 4.67)], Y0, 1.14, M['cherry'], 'props')
+STOOLS = [(x, 0.85) for x in (-2.9, -1.72, -0.55, 0.6, 1.75, 2.9, 4.05, 5.2, 6.4, 7.6)] + [(x, 5.25) for x in (-1.6, -0.72, 0.17, 1.05, 4.9, 5.9)]
 for i, (x, y) in enumerate(STOOLS):
     cyl(f'stoolP{i}', x, y, Y0, Y0 + 0.6, 0.04, M['metal'], 'props', seg=12); cyl(f'stoolS{i}', x, y, Y0 + 0.6, Y0 + 0.68, 0.18, M['stool'], 'props')
 # 뒷벽의 커피 통 둘, 받침 선반, 문
-box('shelf', 6.6, 9.2, 5.9, 6.55, Y0, 1.1, M['cherry'], 'props', bevel=0.02)
-for i, x in enumerate((7.4, 8.3)):
+box('shelf', 1.35, 2.75, 5.9, 6.55, Y0, 1.1, M['cherry'], 'props', bevel=0.02)
+for i, x in enumerate((1.75, 2.36)):
     cyl(f'urn{i}', x, 6.2, 1.1, 1.86, 0.24, M['metal'], 'props'); ball(f'urnT{i}', x, 6.2, 1.86, 0.24, M['metal'], 'props', 1, 1, 0.45); cyl(f'urnK{i}', x, 6.2, 1.96, 2.06, 0.05, M['metal'], 'props', seg=12)
-box('door', 10.3, 11.5, 6.56, 6.6, Y0, 2.5, M['door'], 'interior'); box('doorW', 10.65, 11.15, 6.54, 6.57, 1.45, 2.15, M['wall'], 'interior')
-for i, (x, y) in enumerate([(-0.3, 1.6), (3.9, 4.4), (4.5, 4.35), (6.0, 1.7), (2.0, 4.3)]):
+box('door', 2.9, 3.85, 6.56, 6.6, Y0, 2.25, M['door'], 'interior'); box('doorW', 3.2, 3.55, 6.54, 6.57, 1.4, 1.95, M['wall'], 'interior')
+for i, (x, y) in enumerate([(-1.5, 1.62), (-0.6, 4.42), (0.28, 4.36), (1.2, 1.7), (-1.5, 4.3)]):
     cyl(f'cup{i}', x, y, 1.14, 1.215, 0.045, M['cup'], 'props', seg=14)
-for i, (x, y) in enumerate([(1.6, 1.7), (7.2, 4.3)]):
+for i, (x, y) in enumerate([(-0.75, 1.7), (2.3, 4.3)]):
     box(f'nap{i}', x - 0.07, x + 0.07, y - 0.05, y + 0.05, 1.14, 1.3, M['metal'], 'props'); cyl(f'salt{i}', x + 0.2, y, 1.14, 1.24, 0.025, M['cup'], 'props', seg=10)
 
 # 길 건너: 아래층은 텅 빈 진열창의 짙은 가게들, 위층은 붉은 벽돌과 초록 차양
-box('brick', -52, 30, 20, 32, 4.3, 10.4, M['brick'], 'far'); box('cornice', -52.3, 30.3, 19.7, 32.3, 9.9, 10.4, M['trim'], 'far')
-box('shop', -52, 30, 20, 32, Y0, 4.3, M['shop'], 'far')
-for i in range(22):
-    x = -51 + (i + 0.5) * (80 / 22)
-    box(f'win{i}', x - 0.62, x + 0.62, 19.93, 20.0, 5.6, 7.9, M['pane'], 'far'); box(f'winS{i}', x - 0.76, x + 0.76, 19.86, 20.0, 5.44, 5.6, M['trim'], 'far')
-    if (i * 5 + 1) % 4: box(f'shd{i}', x - 0.62, x + 0.62, 19.9, 19.94, 7.9 - 2.3 * [0.35, 0.5, 0.65][i % 3], 7.9, M['shade'], 'far')
-x = -51
-while x < 29:
-    box(f'sw{x}', x + 0.5, x + 4.6, 19.93, 20.0, 0.95, 3.5, M['pane'], 'far'); box(f'sd{x}', x + 5.2, x + 6.5, 19.93, 20.0, 0.3, 3.3, M['pane'], 'far'); x += 7.2
+PX, PY, ROT = -5.22, 7.45, math.radians(24)        # 정면의 기준점과 방향 (원작의 시선에 수직)
+FAC = []
+def fb(name, x0, x1, y0, y1, z0, z1, m, grp='far'):
+    o = box(name, PX + x0, PX + x1, PY + y0, PY + y1, z0, z1, m, grp); FAC.append(o); return o
+fb('shop', -34, 22, 0, 12, Y0, 4.3, M['shop']); fb('brick', -34, 22, 0, 12, 4.3, 10.4, M['brick']); fb('cornice', -34.3, 22.3, -0.3, 12.3, 9.9, 10.4, M['trim'])
+fb('shopband', -34, 22, -0.1, 0, 3.62, 3.84, M['sill']); fb('shopcorn', -34.1, 22.1, -0.2, 0, 4.2, 4.45, M['sill'])
+fb('walk_far', -34, 22, -1.6, 0, 0, Y0, M['walk'], 'ground')
+x = -33.6; i = 0
+while x < 21:
+    fb(f'win{i}', x, x + 0.85, -0.07, 0, 4.95, 7.4, M['pane']); fb(f'winS{i}', x - 0.12, x + 0.97, -0.14, 0, 4.82, 4.95, M['trim']); fb(f'winH{i}', x - 0.1, x + 0.95, -0.1, 0, 7.4, 7.52, M['trim'])
+    if (i * 5 + 1) % 4: fb(f'shd{i}', x, x + 0.85, -0.1, -0.06, 7.4 - 2.45 * [0.3, 0.5, 0.42, 0.62][i % 4], 7.4, M['shade'])
+    x += 1.85; i += 1
+x = -33.8; i = 0
+while x < 20:
+    fb(f'pil{i}', x, x + 0.3, -0.1, 0, Y0, 4.2, M['sill']); fb(f'sw{i}', x + 0.5, x + 3.9, -0.07, 0, 0.9, 3.45, M['pane']); fb(f'pil2{i}', x + 4.05, x + 4.3, -0.1, 0, Y0, 4.2, M['sill'])
+    fb(f'sd{i}', x + 4.4, x + 5.4, -0.07, 0, 0.3, 3.3, M['pane'])
+    if i % 2 == 0: fb(f'disp{i}', x + 0.7, x + 3.0, -0.09, -0.06, 0.95, 1.5, M['stool'])
+    x += 5.6; i += 1
+for o in FAC:
+    lx, ly = o.location.x - PX, o.location.y - PY
+    o.location.x = PX + math.cos(ROT) * lx - math.sin(ROT) * ly; o.location.y = PY + math.sin(ROT) * lx + math.cos(ROT) * ly; o.rotation_euler = (0, 0, ROT)
 box('dark_r', 16, 60, 9, 40, 0, 13, M['pane'], 'far')
 
 # 인물 넷
-figure('man', (-0.6, 0.85, Y0 - 0.14 + 0.02), math.pi, SIT, M['suit'], M['skin'], hat=M['hat'])
-figure('gent', (3.6, 5.25, Y0 - 0.12), 0, SIT, M['suit2'], M['skin'], hat=M['hat'])
-figure('lady', (4.7, 5.25, Y0 - 0.12), 0, dict(SIT, el=(0, -0.30, 1.14), ha=(0, -0.40, 1.34), haX=0.06, elX=0.20), M['red'], M['skinW'], hair=M['hairR'], bare_arms=True)
-figure('cook', (6.5, 3.15, Y0), math.radians(125), BEND, M['white'], M['skin'], hair=M['hairB'], cap=M['white'])
+figure('man', (-1.72, 0.85, Y0 - 0.12), math.pi, dict(SIT, chest=(0, -0.10, 1.25), head=(0, -0.20, 1.55), neck0=(0, -0.11, 1.40), neck1=(0, -0.17, 1.48), sh=(0, -0.10, 1.36), lean=Quaternion((1, 0, 0), math.radians(-24))), M['suit'], M['skin'], hat=M['hat'])
+figure('gent', (-0.72, 5.25, Y0 - 0.12), math.radians(14), SIT, M['suit2'], M['skin'], hat=M['hat'])
+figure('lady', (0.17, 5.25, Y0 - 0.12), math.radians(-6), dict(SIT, el=(0, -0.30, 1.14), ha=(0, -0.40, 1.34), haX=0.06, elX=0.20), M['red'], M['skinW'], hair=M['hairR'], bare_arms=True, long=True)
+figure('cook', (1.51, 3.05, Y0), math.radians(-75), BEND, M['white'], M['skin'], hair=M['hairB'], cap=M['white'])
 
 # 유리 (굽지 않는다 — 앱에서 따로 그린다)
 GL = bpy.data.materials.new('glass'); GL.use_nodes = True
-strip('glass', OUT, 1.0, 3.3, GL, 'glass')
+strip('glass', OUT, 1.0, 2.75, GL, 'glass')
 
 # 실내의 형광등: 천장 아래에 숨은 길쭉한 면광원
 def area(name, x, y, sx, sy, watts):
     L = bpy.data.lights.new(name, 'AREA'); L.shape = 'RECTANGLE'; L.size = sx; L.size_y = sy; L.energy = watts; L.color = (1.0, 0.95, 0.70)
-    o = bpy.data.objects.new(name, L); col.objects.link(o); o.location = (x, y, 3.24); return o
-area('L1', 1.0, 3.2, 6.0, 1.6, 620); area('L2', 7.5, 3.2, 5.0, 1.6, 480); area('L0', -3.6, 2.4, 1.6, 1.6, 150)
+    o = bpy.data.objects.new(name, L); col.objects.link(o); o.location = (x, y, 2.69); return o
+area('L1', 1.0, 3.2, 6.5, 2.2, 470); area('L2', 7.5, 3.2, 5.0, 2.2, 360); area('L0', -3.6, 2.4, 1.8, 1.8, 115)
 SL = bpy.data.lights.new('street', 'AREA'); SL.size = 8; SL.energy = 900; SL.color = (0.78, 0.90, 0.84)
-so = bpy.data.objects.new('street', SL); col.objects.link(so); so.location = (-14, 8, 9); so.rotation_euler = (math.radians(62), 0, math.radians(-8))
+so = bpy.data.objects.new('street', SL); col.objects.link(so); so.location = (-12, -3, 9); so.rotation_euler = (math.radians(62), 0, math.radians(-8))
+SL2 = bpy.data.lights.new('street2', 'AREA'); SL2.size = 8; SL2.energy = 700; SL2.color = (0.78, 0.90, 0.84)
+so2 = bpy.data.objects.new('street2', SL2); col.objects.link(so2); so2.location = (-9, 2, 9); so2.rotation_euler = (math.radians(62), 0, math.radians(82))
+SL3 = bpy.data.lights.new('street3', 'AREA'); SL3.size = 10; SL3.energy = 1100; SL3.color = (0.78, 0.90, 0.84)   # 앞쪽 포장을 옅게 밝히는 가로등
+so3 = bpy.data.objects.new('street3', SL3); col.objects.link(so3); so3.location = (-3, -9, 10)
 W = bpy.data.worlds.new('night'); W.use_nodes = True; scene.world = W
 bg = W.node_tree.nodes.get('Background'); bg.inputs[0].default_value = (0.030, 0.056, 0.064, 1); bg.inputs[1].default_value = 1.0
 
@@ -271,9 +298,9 @@ if MODE == 'preview':
     for o in scene.objects:
         if o.get('grp') == 'glass': o.hide_render = True
     cam = bpy.data.cameras.new('cam'); co = bpy.data.objects.new('cam', cam); col.objects.link(co); scene.camera = co
-    co.location = (-5.2, -9.0, 1.7); tgt = Vector((1.4, 3.6, 1.9)); co.rotation_euler = (tgt - co.location).to_track_quat('-Z', 'Y').to_euler()
-    cam.sensor_fit = 'VERTICAL'; cam.angle_y = math.radians(44)
-    scene.render.resolution_x = 1280; scene.render.resolution_y = 720
+    co.location = (3.12, -11.29, 1.62); tgt = Vector((-1.76, -0.32, 2.08)); co.rotation_euler = (tgt - co.location).to_track_quat('-Z', 'Y').to_euler()
+    cam.sensor_fit = 'VERTICAL'; cam.angle_y = math.radians(30.5)
+    scene.render.resolution_x = 1280; scene.render.resolution_y = 700
     out = os.path.join(ROOT, '_local', 'test', 'blender_preview.png'); scene.render.filepath = out; scene.render.image_settings.file_format = 'PNG'
     bpy.ops.render.render(write_still=True)
     print('PREVIEW_OK', out)
@@ -282,7 +309,7 @@ if MODE == 'preview':
 if MODE == 'bake':
     for o in scene.objects:
         if o.get('grp') == 'glass': o.hide_render = True
-    SIZES = dict(ground=2048, shell=2048, interior=2048, props=2048, far=2048, fig=1024)
+    SIZES = dict(ground=2048, shell=2048, interior=2048, props=2048, far=2048, fig=2048)
     baked = []
     for grp, size in SIZES.items():
         objs = [o for o in scene.objects if o.type == 'MESH' and o.get('grp') == grp]

@@ -102,7 +102,7 @@ const SC = (i, name, sub, o) => ({
   tour: o.tour.map(t => ({ p: at(i, t[0], t[1]), look: L3(i, t[2], t[3], t[4]), h: t[5] ?? 1.6, fov: t[6] ?? 52, wait: 10 })),
 });
 const SCENES = [
-  SC(0, '밤을 지새우는 사람들', 'Nighthawks · 1942', { sky: NIGHTSKY, amb: 'diner', b: [-10.5, 20, 3.6, 15], baked: true, oil: { sat: 1.0, gain: 1.12, lift: [0.004, 0.008, 0.008] }, tour: [[-5.2, 9.0, 1.4, 1.9, -3.6, 1.7, 44], [-4.8, 9.4, 1.6, 1.9, -3.6, 1.7, 44], [-5.7, 8.6, 1.2, 1.9, -3.6, 1.7, 44]] }),
+  SC(0, '밤을 지새우는 사람들', 'Nighthawks · 1942', { sky: NIGHTSKY, amb: 'diner', b: [-14, 20, 3.6, 15], baked: true, oil: { sat: 1.0, gain: 1.12, lift: [0.004, 0.008, 0.008] }, tour: [[3.12, 11.29, -1.76, 2.08, 0.32, 1.62, 30.5], [3.5, 11.5, -1.5, 2.08, 0.32, 1.62, 30.5], [2.8, 11.1, -2.0, 2.08, 0.32, 1.62, 30.5]] }),
   SC(1, '오토맷', 'Automat · 1927', { sky: NIGHTSKY, amb: 'cafe', b: [-5.5, 5.5, -4.2, 4.5], oil: { sat: 0.86, gain: 0.98, lift: [0.016, 0.012, 0.006] }, tour: [[0.5, 1.3, 0.25, 1.1, -2.7, 1.45, 42], [0.3, 1.5, 0.25, 1.1, -2.7, 1.45, 42], [0.75, 1.15, 0.25, 1.1, -2.7, 1.45, 42]] }),
   SC(2, '밤의 창문', 'Night Windows · 1928', { sky: NIGHTSKY, amb: 'nightcity', b: [-14, 14, -1.3, 12], tour: [[2.4, 6.5, 0, 5.7, -3.6, 5.3, 46], [-3, 6.8, -0.5, 5.7, -3.6, 5.3, 46], [0.4, 5.6, 0.5, 5.8, -4, 5.1, 48]] }),
   SC(3, '뉴욕의 영화관', 'New York Movie · 1939', { sky: NIGHTSKY, amb: 'theatre', b: [-9.5, 4, -4.6, 4.6], tour: [[0.6, 3.8, 0.9, 2.2, -8], [1.8, 2.6, 3.8, 1.6, -2], [-3, 2.4, -5.5, 3.8, -14]] }),
@@ -510,6 +510,7 @@ function tourStart(fromHere) {
   const dx = b.p[0] - ax, dz = b.p[1] - az, d = Math.hypot(dx, dz) || 1, travel = Math.min(d * 0.8, SHOT_TRAVEL);
   asmr.from = [ax, az]; asmr.to = [ax + dx / d * travel, az + dz / d * travel];
   asmr.eyeH = a.h ?? 1.6; asmr.fov = a.fov ?? 52;
+  if (!fromHere) { camera.fov = asmr.fov; camera.updateProjectionMatrix(); }      // 새 그림은 처음부터 제 화각으로 (들어오며 줌이 움직이지 않게)
   asmr.lookA = a.look; asmr.lookB = b.look; asmr.sceneT = 0; asmr.shotT = 0; asmr.fresh = true;
   player.pos.x = ax; player.pos.z = az;
 }
@@ -651,10 +652,11 @@ const tmpA = new THREE.Vector3(), tmpB = new THREE.Vector3();
 let titleT = 0;
 function updateCamera(dt) {
   if (!state.started) {
-    // 타이틀: 수련 연못 너머 일본식 다리를 바라보며 천천히 숨 쉬듯
+    // 타이틀: 길 건너에서 식당을 바라보는 원작의 시점
     titleT += dt;
-    camera.position.set(S[0].x - 5.2 + Math.sin(titleT * 0.11) * 0.15, 1.7, S[0].z + 9.0 + Math.cos(titleT * 0.09) * 0.12);
-    camera.lookAt(S[0].x + 1.4, 1.9, S[0].z - 3.6);
+    camera.position.set(S[0].x + 3.12 + Math.sin(titleT * 0.11) * 0.12, 1.62, S[0].z + 11.29 + Math.cos(titleT * 0.09) * 0.1);
+    camera.lookAt(S[0].x - 1.76, 2.08, S[0].z + 0.32);
+    if (camera.fov !== 30.5) { camera.fov = 30.5; camera.updateProjectionMatrix(); }
     return;
   }
   cam.dist += (cam.tdist - cam.dist) * Math.min(1, dt * 4);
@@ -699,7 +701,10 @@ function loop(tm) {
   post.mat.uniforms.uNear.value = camera.near; post.mat.uniforms.uFar.value = camera.far;
   camera.updateMatrixWorld();
   post.mat.uniforms.uInvProj.value.copy(camera.projectionMatrixInverse); post.mat.uniforms.uCamW.value.copy(camera.matrixWorld); post.mat.uniforms.uCamPos.value.copy(camera.position);
-  { const wf = asmr.on ? (asmr.fov || 52) : 55; if (Math.abs(camera.fov - wf) > 0.01) { camera.fov += (wf - camera.fov) * Math.min(1, dt * 3); camera.updateProjectionMatrix(); } }
+  { let wf = asmr.on ? (asmr.fov || 52) : 55;
+    // 구운 장면은 원작의 가로 구도를 지킨다: 화면이 좁으면 세로 화각을 넓혀 좌우가 잘리지 않게
+    if (asmr.on && SCENES[state.si].baked && camera.aspect < 1.83) wf = Math.min(62, 2 * Math.atan(Math.tan(wf * Math.PI / 360) * 1.83 / camera.aspect) * 180 / Math.PI);
+    if (Math.abs(camera.fov - wf) > 0.01) { camera.fov += (wf - camera.fov) * Math.min(1, dt * 3); camera.updateProjectionMatrix(); } }
   if (player) sound.update(dt, {
     day: state.day, night: state.night, amb: SCENES[state.si].amb,
     
