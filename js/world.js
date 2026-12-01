@@ -5,6 +5,76 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 // 에드워드 호퍼의 세계.
 // 붓자국이 보이지 않는 매끈하고 평평한 색면, 자로 그은 듯 곧은 모서리, 칼로 자른 듯한 빛과 그림자.
 // 밤 장면의 실내는 스스로 빛나는 색면(lit)으로 칠해, 어두운 거리로 불빛이 새어 나온다.
+// ============ 구운 장면 (Blender에서 모델링하고 빛을 표면에 구운 GLB) ============
+// 재질은 구운 그림을 그대로 보여 주고, 인물은 뼈를 조금씩 돌려 숨 쉬고 고개를 움직이게 한다.
+const _UP = new THREE.Vector3(0, 1, 0), _tAx = new THREE.Vector3(), _tQ = new THREE.Quaternion(), _tQ2 = new THREE.Quaternion();
+const pulse = (t, period, dur, ph = 0) => { const x = (t + ph) % period, a = Math.min(1, x / 1.6), b = Math.min(1, Math.max(0, (x - dur) / 1.6)); return a * a * (3 - 2 * a) * (1 - b * b * (3 - 2 * b)); };
+let _steamTex = null;
+function steamTex() {
+  if (_steamTex) return _steamTex;
+  const cv = document.createElement('canvas'); cv.width = cv.height = 64; const cx = cv.getContext('2d'); const gr = cx.createRadialGradient(32, 32, 0, 32, 32, 32);
+  gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.5, 'rgba(255,255,255,0.35)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); cx.fillStyle = gr; cx.fillRect(0, 0, 64, 64);
+  return _steamTex = new THREE.CanvasTexture(cv);
+}
+function rigOf(scene, name, yaw) {
+  const root = scene.getObjectByName(name + '_rig'); if (!root) return null;
+  const B = {}; root.traverse(o => { if (o.isBone) { const n = o.name.replace(/_\d+$/, ''); if (!B[n]) B[n] = o; } });
+  const side = new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw)), front = new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw));
+  const J = {};
+  return { side, front, set(n, rots) {                       // rots: [[축, 각], …] 를 처음 자세 위에 겹친다
+    let j = J[n]; if (j === undefined) { const b = B[n]; if (!b) { J[n] = null; return; } const pq = new THREE.Quaternion(); b.parent.getWorldQuaternion(pq); j = J[n] = { b, q0: b.quaternion.clone(), pinv: pq.invert() }; }
+    if (!j) return;
+    _tQ.identity(); for (const [ax, an] of rots) { _tAx.copy(ax).applyQuaternion(j.pinv); _tQ2.setFromAxisAngle(_tAx, an); _tQ.premultiply(_tQ2); }
+    j.b.quaternion.copy(_tQ).multiply(j.q0);
+  } };
+}
+// 인물의 움직임. kind에 따라 버릇이 다르다 (모두 아주 느리고 작다)
+function moveFig(f, kind, ph, t) {
+  const br = Math.sin(t * 1.35 + ph);                              // 숨
+  f.set('spine02', [[f.side, br * 0.012]]); f.set('spine01', [[f.side, br * 0.008]]);
+  let turn = 0.06 * Math.sin(t * 0.21 + ph) + 0.035 * Math.sin(t * 0.37 + ph * 2.1), nod = 0.03 * Math.sin(t * 0.17 + ph * 1.3), tilt = 0.02 * Math.sin(t * 0.13 + ph);
+  if (kind === 'gent') { const p = pulse(t, 19, 5, 3); turn += 0.30 * p; nod -= 0.04 * p; f.set('lowerarm01R', [[f.side, -0.05 * pulse(t, 13, 2.5, 6)]]); }
+  else if (kind === 'lady') { const p = pulse(t, 23, 4, 12); turn -= 0.26 * p; tilt += 0.05 * p;
+    f.set('lowerarm01R', [[f.side, 0.07 * Math.sin(t * 0.55) + 0.03 * Math.sin(t * 1.3)], [_UP, 0.05 * Math.sin(t * 0.4)]]); f.set('wristR', [[f.front, 0.12 * Math.sin(t * 0.7 + 1)]]);
+    f.set('spine04', [[f.front, 0.012 * Math.sin(t * 0.3)]]); }
+  else if (kind === 'man') { const p = pulse(t, 27, 3.5, 9); nod += 0.05 * p; f.set('lowerarm01R', [[f.side, -0.16 * p]]); f.set('spine03', [[f.side, 0.01 * Math.sin(t * 0.25)]]); }
+  else if (kind === 'cook' || kind === 'work') { const p = pulse(t, 17, 5, 1 + ph), w = Math.sin(t * 1.5), w2 = Math.sin(t * 1.5 + 1.2);
+    nod -= 0.16 * p; turn += 0.10 * p;
+    f.set('spine04', [[f.side, 0.025 * Math.sin(t * 0.75) - 0.05 * p]]);
+    f.set('upperarm01L', [[f.side, 0.07 * w * (1 - p)]]); f.set('upperarm01R', [[f.side, -0.07 * w * (1 - p)]]);
+    f.set('lowerarm01L', [[f.side, 0.09 * w2 * (1 - p)]]); f.set('lowerarm01R', [[f.side, -0.09 * w2 * (1 - p)]]); }
+  else if (kind === 'cup') { const p = pulse(t, 21, 4, 5 + ph); nod -= 0.10 * p; turn += 0.12 * p * Math.sin(ph * 7);         // 찻잔을 보다가 가끔 고개를 든다
+    f.set('lowerarm01R', [[f.side, -0.03 * Math.sin(t * 0.5 + ph)]]); f.set('wristR', [[f.front, 0.08 * Math.sin(t * 0.6 + ph)]]); }
+  else if (kind === 'read') { const p = pulse(t, 25, 3, 7 + ph); nod += 0.03 * Math.sin(t * 0.3 + ph) - 0.12 * p; turn += 0.2 * p * Math.sin(ph * 5);   // 읽다가 가끔 고개를 든다
+    f.set('lowerarm01L', [[f.side, 0.03 * Math.sin(t * 0.45 + ph)]]); f.set('lowerarm01R', [[f.side, 0.03 * Math.sin(t * 0.38 + ph + 1)]]); }
+  else if (kind === 'stand') { const sw = Math.sin(t * 0.33 + ph); f.set('spine05', [[f.front, 0.012 * sw]]); f.set('spine03', [[f.front, -0.008 * sw]]); const p = pulse(t, 29, 5, 11 + ph); turn += 0.3 * p * Math.sin(ph * 3); }
+  else if (kind === 'walk') { const sw = Math.sin(t * 0.9 + ph); f.set('upperarm01L', [[f.side, 0.05 * sw]]); f.set('upperarm01R', [[f.side, -0.05 * sw]]); f.set('spine05', [[f.front, 0.01 * sw]]); }
+  f.set('head', [[_UP, turn], [f.side, nod], [f.front, tilt]]);
+}
+function baked(k, url, o = {}) {
+    const glassMat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide,
+      vertexShader: 'varying vec3 vN, vV, vW; void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; vN = normalize(mat3(modelMatrix) * normal); vV = normalize(cameraPosition - w.xyz); gl_Position = projectionMatrix * viewMatrix * w; }',
+      fragmentShader: 'varying vec3 vN, vV, vW; void main(){ float f = pow(1.0 - abs(dot(normalize(vN), normalize(vV))), 3.0); float st = smoothstep(0.6, 0.95, sin(vW.x * 0.8 + vW.y * 1.6 + vW.z * 0.5) * 0.5 + 0.5); vec3 c = mix(vec3(0.20, 0.34, 0.31), vec3(0.50, 0.66, 0.60), f); gl_FragColor = vec4(c, 0.03 + 0.34 * f + 0.03 * st); }' });
+  const lit0 = [], figs = [];
+  if (o.flicker !== 0) k.anim((dt, t) => { const c = 1 + (o.flicker ?? 0.010) * Math.sin(t * 0.9) + (o.flicker ?? 0.010) * 0.5 * Math.sin(t * 7.3 + 1.0); for (const m of lit0) m.color.setScalar(c); });
+  k.anim((dt, t) => { for (const g of figs) moveFig(g.f, g.kind, g.ph, t); if (o.tick) o.tick(dt, t); });
+  if (o.steam) { const puffs = [];
+    for (const [x, y, z, rise, size] of o.steam) for (let i = 0; i < 3; i++) { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: steamTex(), color: 0xece6d2, transparent: true, opacity: 0, depthWrite: false })); sp.renderOrder = 2; k.g.add(sp); puffs.push({ sp, x: k.o.x + x, y, z: k.o.z + z, rise, size, o: i / 3 + x * 0.37 }); }
+    k.anim((dt, t) => { for (const p of puffs) { const q = (t * 0.17 + p.o) % 1; p.sp.position.set(p.x + Math.sin(t * 0.6 + p.o * 9) * 0.03 * q, p.y + q * p.rise, p.z + Math.cos(t * 0.5 + p.o * 7) * 0.02 * q); const sc = p.size * (0.35 + q * 0.9); p.sp.scale.set(sc, sc * 1.25, 1); p.sp.material.opacity = Math.sin(Math.PI * q) * 0.2; } }); }
+  new GLTFLoader().load(url, g => {
+    g.scene.traverse(me => {
+      if (!me.isMesh) return;
+      if (me.name.startsWith('nh_glass')) { me.material = glassMat; me.renderOrder = 3; }
+      else { const map = me.material.map; me.material = new THREE.MeshBasicMaterial({ map, side: THREE.DoubleSide }); if (me.isSkinnedMesh) me.frustumCulled = false; if (me.isSkinnedMesh || /nh_(interior|props|fig)/.test(me.name)) lit0.push(me.material); }
+      me.castShadow = me.receiveShadow = false;
+    });
+    g.scene.updateWorldMatrix(true, true);
+    (o.figs || []).forEach(([name, deg, kind], i) => { const f = rigOf(g.scene, name, deg * Math.PI / 180); if (f) figs.push({ f, kind: kind || 'idle', ph: 0.3 + i * 1.7 }); });
+    g.scene.position.set(k.o.x, 0, k.o.z); k.g.add(g.scene);
+    if (o.onLoad) o.onLoad(g.scene);
+  });
+}
+
 export const U = { time: { value: 0 } };
 export const terrainH = () => 0, riverX = () => 1e6, isStreet = () => true, isSunflower = () => false, isWheat = () => false;
 // 스무 점의 무대: 서로 보이지 않게 멀리 떨어뜨려 놓는다. 각 무대는 자기 원점(S[i]) 기준의 좌표로 짓는다 (+z가 보는 사람 쪽)
@@ -199,65 +269,9 @@ export function buildWorld(scene, opt = {}) {
   // 빛과 그림자가 이미 표면에 그려져 있으므로 여기서는 그대로 보여 주기만 한다.
   set(0, k => {
     k.col(-11, 30, -10.5, 3.3, 0.14); k.col(-6.4, 12.2, -6.9, 0.12, 4.12);
-    // 유리: 정면에서는 거의 보이지 않고, 비스듬히 볼수록 푸르스름하게 비친다 (둥근 모서리에서 유리가 드러난다)
-    const glassMat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide,
-      vertexShader: 'varying vec3 vN, vV, vW; void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; vN = normalize(mat3(modelMatrix) * normal); vV = normalize(cameraPosition - w.xyz); gl_Position = projectionMatrix * viewMatrix * w; }',
-      fragmentShader: 'varying vec3 vN, vV, vW; void main(){ float f = pow(1.0 - abs(dot(normalize(vN), normalize(vV))), 3.0); float st = smoothstep(0.6, 0.95, sin(vW.x * 0.8 + vW.y * 1.6 + vW.z * 0.5) * 0.5 + 0.5); vec3 c = mix(vec3(0.20, 0.34, 0.31), vec3(0.50, 0.66, 0.60), f); gl_FragColor = vec4(c, 0.03 + 0.34 * f + 0.03 * st); }' });
-    // 형광등의 아주 미세한 밝기 변화 (알아차리기 어려울 만큼)
-    const lit0 = []; k.anim((dt, t) => { const c = 1 + 0.010 * Math.sin(t * 0.9) + 0.005 * Math.sin(t * 7.3 + 1.0); for (const m of lit0) m.color.setScalar(c); });
-    // 인물의 움직임: 뼈를 아주 조금씩 돌린다 (숨, 고개, 팔). 축은 인물이 향한 방향 기준
-    const UP = new THREE.Vector3(0, 1, 0), tAx = new THREE.Vector3(), tQ = new THREE.Quaternion(), tQ2 = new THREE.Quaternion();
-    const pulse = (t, period, dur, ph = 0) => { const x = (t + ph) % period, a = Math.min(1, x / 1.6), b = Math.min(1, Math.max(0, (x - dur) / 1.6)); return a * a * (3 - 2 * a) * (1 - b * b * (3 - 2 * b)); };
-    const figs = [];
-    function rigOf(scene, name, yaw) {
-      const root = scene.getObjectByName(name + '_rig'); if (!root) return null;
-      const B = {}; root.traverse(o => { if (o.isBone) { const n = o.name.replace(/_\d+$/, ''); if (!B[n]) B[n] = o; } });
-      const side = new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw)), front = new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw));
-      const J = {};
-      const f = { side, front, set(n, rots) {                       // rots: [[축, 각], …] 를 처음 자세 위에 겹친다
-        let j = J[n]; if (j === undefined) { const b = B[n]; if (!b) { J[n] = null; return; } const pq = new THREE.Quaternion(); b.parent.getWorldQuaternion(pq); j = J[n] = { b, q0: b.quaternion.clone(), pinv: pq.invert() }; }
-        if (!j) return;
-        tQ.identity(); for (const [ax, an] of rots) { tAx.copy(ax).applyQuaternion(j.pinv); tQ2.setFromAxisAngle(tAx, an); tQ.premultiply(tQ2); }
-        j.b.quaternion.copy(tQ).multiply(j.q0);
-      } };
-      return f;
-    }
-    k.anim((dt, t) => {
-      for (const { f, ph, kind } of figs) {
-        const br = Math.sin(t * 1.35 + ph);                              // 숨
-        f.set('spine02', [[f.side, br * 0.012]]); f.set('spine01', [[f.side, br * 0.008]]);
-        let turn = 0.06 * Math.sin(t * 0.21 + ph) + 0.035 * Math.sin(t * 0.37 + ph * 2.1), nod = 0.03 * Math.sin(t * 0.17 + ph * 1.3), tilt = 0.02 * Math.sin(t * 0.13 + ph);
-        if (kind === 'gent') { const p = pulse(t, 19, 5, 3); turn += 0.30 * p; nod -= 0.04 * p; f.set('lowerarm01R', [[f.side, -0.05 * pulse(t, 13, 2.5, 6)]]); }
-        if (kind === 'lady') { const p = pulse(t, 23, 4, 12); turn -= 0.26 * p; tilt += 0.05 * p;
-          f.set('lowerarm01R', [[f.side, 0.07 * Math.sin(t * 0.55) + 0.03 * Math.sin(t * 1.3)], [UP, 0.05 * Math.sin(t * 0.4)]]); f.set('wristR', [[f.front, 0.12 * Math.sin(t * 0.7 + 1)]]);
-          f.set('spine04', [[f.front, 0.012 * Math.sin(t * 0.3)]]); }
-        if (kind === 'man') { const p = pulse(t, 27, 3.5, 9); nod += 0.05 * p; f.set('lowerarm01R', [[f.side, -0.16 * p]]); f.set('spine03', [[f.side, 0.01 * Math.sin(t * 0.25)]]); }
-        if (kind === 'cook') { const p = pulse(t, 17, 5, 1), w = Math.sin(t * 1.5), w2 = Math.sin(t * 1.5 + 1.2);
-          nod -= 0.16 * p; turn += 0.10 * p;
-          f.set('spine04', [[f.side, 0.025 * Math.sin(t * 0.75) - 0.05 * p]]);
-          f.set('upperarm01L', [[f.side, 0.07 * w * (1 - p)]]); f.set('upperarm01R', [[f.side, -0.07 * w * (1 - p)]]);
-          f.set('lowerarm01L', [[f.side, 0.09 * w2 * (1 - p)]]); f.set('lowerarm01R', [[f.side, -0.09 * w2 * (1 - p)]]); }
-        f.set('head', [[UP, turn], [f.side, nod], [f.front, tilt]]);
-      }
-    });
-    // 김: 커피 통과 잔 위로 옅게 피어오른다
-    { const cv = document.createElement('canvas'); cv.width = cv.height = 64; const cx = cv.getContext('2d'); const gr = cx.createRadialGradient(32, 32, 0, 32, 32, 32);
-      gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.5, 'rgba(255,255,255,0.35)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); cx.fillStyle = gr; cx.fillRect(0, 0, 64, 64);
-      const tex = new THREE.CanvasTexture(cv), puffs = [];
-      for (const [x, y, z, rise, size] of [[1.75, 2.08, -6.2, 0.5, 0.26], [2.36, 2.08, -6.2, 0.5, 0.26], [-1.5, 1.23, -1.62, 0.22, 0.10], [-0.6, 1.23, -4.42, 0.22, 0.10], [0.28, 1.23, -4.36, 0.22, 0.10], [1.2, 1.23, -1.7, 0.22, 0.10]])
-        for (let i = 0; i < 3; i++) { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, color: 0xece6d2, transparent: true, opacity: 0, depthWrite: false })); sp.renderOrder = 2; k.g.add(sp); puffs.push({ sp, x: k.o.x + x, y, z: k.o.z + z, rise, size, o: i / 3 + x * 0.37 }); }
-      k.anim((dt, t) => { for (const p of puffs) { const q = (t * 0.17 + p.o) % 1; p.sp.position.set(p.x + Math.sin(t * 0.6 + p.o * 9) * 0.03 * q, p.y + q * p.rise, p.z + Math.cos(t * 0.5 + p.o * 7) * 0.02 * q); const sc = p.size * (0.35 + q * 0.9); p.sp.scale.set(sc, sc * 1.25, 1); p.sp.material.opacity = Math.sin(Math.PI * q) * 0.2; } });
-    }
-    new GLTFLoader().load('assets/nighthawks.glb?v=6', g => {
-      g.scene.traverse(me => {
-        if (!me.isMesh) return;
-        if (me.name.startsWith('nh_glass')) { me.material = glassMat; me.renderOrder = 3; }
-        else { const map = me.material.map; me.material = new THREE.MeshBasicMaterial({ map, side: THREE.DoubleSide }); if (me.isSkinnedMesh) me.frustumCulled = false; if (me.isSkinnedMesh || /nh_(interior|props|fig)/.test(me.name)) lit0.push(me.material); }
-        me.castShadow = me.receiveShadow = false;
-      });
-      g.scene.updateWorldMatrix(true, true);
-      for (const [name, yaw, ph] of [['man', Math.PI, 0.3], ['gent', 14 * Math.PI / 180, 1.9], ['lady', -6 * Math.PI / 180, 3.4], ['cook', -75 * Math.PI / 180, 5.2]]) { const f = rigOf(g.scene, name, yaw); if (f) figs.push({ f, ph, kind: name }); }
-      g.scene.position.set(k.o.x, 0, k.o.z); k.g.add(g.scene);
+    baked(k, 'assets/nighthawks.glb?v=6', {
+      figs: [['man', 180, 'man'], ['gent', 14, 'gent'], ['lady', -6, 'lady'], ['cook', -75, 'cook']],
+      steam: [[1.75, 2.08, -6.2, 0.5, 0.26], [2.36, 2.08, -6.2, 0.5, 0.26], [-1.5, 1.23, -1.62, 0.22, 0.10], [-0.6, 1.23, -4.42, 0.22, 0.10], [0.28, 1.23, -4.36, 0.22, 0.10], [1.2, 1.23, -1.7, 0.22, 0.10]],
     });
   });
 
@@ -266,46 +280,18 @@ export function buildWorld(scene, opt = {}) {
   // 초록 외투와 노란 모자의 여인이 혼자 찻잔을 내려다본다. 오른쪽 아래에는 등을 보인 빈 의자, 창턱에는 과일 그릇, 왼쪽에는 방열기.
   set(1, k => {
     ground(k, M.dark);
-    const wall = lit('#a8915a', 'paint');
-    room(k, -5.2, 5.2, -5, 3.6, 0, 3.7, { floor: lit('#6a5238', 'wood'), ceil: lit('#d8cfa6', 'paint'), back: wall, left: lit('#9a8552', 'paint'), right: lit('#a08a56', 'paint'), front: lit('#8a7648', 'paint') });
-    // 검은 창과 누런 창턱
-    k.b(lum('#0a0d10'), -4.8, 4.8, 1.02, 3.5, -5.02, -4.97); k.b(lit('#6c5a36', 'wood'), -4.95, 4.95, 0.9, 1.02, -5.02, -4.72); k.b(lit('#6c5a36', 'wood'), -4.95, 4.95, 3.5, 3.62, -5.02, -4.92);
-    for (const x of [-4.86, 4.8]) k.b(lit('#6c5a36', 'wood'), x, x + 0.08, 1.02, 3.5, -5.02, -4.92);
-    // 창에 비친 두 줄의 등: 멀어질수록 작아지고 가운데로 모인다
-    for (let i = 0; i < 7; i++) { const f = i / 6; for (const [xa, xb, ya, yb] of [[1.5, -0.7, 3.32, 2.62], [3.1, 0.1, 3.28, 2.58]]) { const d = k.mesh(new THREE.CircleGeometry(0.11 - f * 0.065, 18), glow('#e9dc98'), xa + (xb - xa) * f, ya + (yb - ya) * f, -4.95); d.castShadow = false; } }
-    for (const x of [-2.6, 0.2, 3]) for (const z of [-3.2, -0.6, 2]) { ball(k, glow('#f6ecc0'), x, 3.6, z, 0.17, 1, 0.55, 1); cyl(k, lit('#6c5a36'), x, 3.62, z, 0.2, 0.08, 12); }
-    // 둥근 대리석 탁자와 두 의자
-    cyl(k, lit('#dedacd', 'stone'), 0.2, 0.73, -1.9, 0.56, 0.05, 28); cyl(k, lit('#2e241c', 'wood'), 0.2, 0.05, -1.9, 0.05, 0.68, 8); cyl(k, lit('#2e241c', 'wood'), 0.2, 0, -1.9, 0.3, 0.05, 14); k.col(-0.1, 0.5, -2.2, -1.6, 0.8);
-    chair(k, 0.2, -2.78, 0.2, lit('#3f2617', 'wood'), 'au0');
-    cyl(k, lit('#eeebdd'), 0.34, 0.78, -2.02, 0.04, 0.065, 10); cyl(k, lit('#eeebdd'), 0.34, 0.78, -2.02, 0.085, 0.012, 14); cyl(k, lit('#eeebdd'), -0.08, 0.78, -1.72, 0.1, 0.012, 14);
-    // 창턱의 과일 그릇, 왼쪽의 방열기, 오른쪽 벽의 문
-    ball(k, lit('#b9a468', 'paint'), 2.3, 1.12, -4.84, 0.24, 1, 0.45, 1); for (const [a, b, c] of [[2.2, '#b9422e', 0.09], [2.38, '#c9973a', 0.085], [2.3, '#a8382a', 0.085]]) ball(k, lit(b), a, 1.24, -4.84 + (a - 2.3) * 0.3, c);
-    for (let i = 0; i < 9; i++) k.b(lit('#4e493f', 'stone'), -4.6 + i * 0.15, -4.5 + i * 0.15, 0.1, 0.78, -4.9, -4.7); k.b(lit('#4e493f', 'stone'), -4.62, -3.28, 0.78, 0.82, -4.92, -4.68);
-    k.b(lit('#7a6038', 'wood'), 5.16, 5.2, 0, 2.5, -1.2, 0.2); k.b(lit('#c9a04c'), 5.12, 5.16, 1.0, 1.08, -0.9, -0.82);
-    k.light(0.2, 3.35, -1.7, '#fff0c4', 30, 13); k.light(-2.6, 3.3, -3.4, '#fff0c4', 10, 9);
+    k.col(-0.1, 0.5, -2.2, -1.6, 0.8); k.col(-5.4, 5.4, -5.3, -4.7, 3.7); k.col(-5.5, -5.2, -5, 3.6, 3.7); k.col(5.2, 5.5, -5, 3.6, 3.7); k.col(-5.4, 5.4, 3.6, 3.9, 3.7);
+    baked(k, 'assets/automat.glb?v=1', { figs: [['lady', 6, 'cup']], steam: [[0.34, 0.87, -2.02, 0.2, 0.09]], flicker: 0.006 });
   });
 
   // ============ 2. 밤의 창문 ============
   set(2, k => {
-    NIGHT(k); k.b(M.walkN, -40, 40, 0, 0.14, -2, 3);
-    const d = M.greenN, y0 = 4.0, y1 = 7.3;
-    // 어두운 건물의 모퉁이, 불 켜진 세 개의 창
-    k.solid(d, -16, 16, 0, y0, -12, -2); k.b(d, -16, 16, y1, 15, -12, -2); k.b(M.stoneN, -16.3, 16.3, 14.5, 15, -12.3, -1.7);
-    for (const [a, b] of [[-16, -4.6], [-1.9, -1.3], [1.3, 1.9], [4.6, 16]]) k.b(d, a, b, y0, y1, -2.4, -2);
-    k.b(d, -16, -4.6, y0, y1, -12, -2.4); k.b(d, 4.6, 16, y0, y1, -12, -2.4);
-    k.b(M.stoneN, -5, 5, y0 - 0.2, y0, -2.4, -1.75); k.b(M.stoneN, -5, 5, y1, y1 + 0.2, -2.4, -1.8);
-    k.b(lit('#b7c79c'), -4.6, 4.6, y0, y1, -7.2, -7); k.b(lit('#8f4a30'), -4.6, 4.6, y0 - 0.05, y0, -7, -2.4); k.b(lit('#d6dcb4'), -4.6, 4.6, y1 - 0.05, y1, -7, -2.4);
-    k.b(lit('#a9b98e'), -4.6, -4.54, y0, y1, -7, -2.42); k.b(lit('#a9b98e'), 4.54, 4.6, y0, y1, -7, -2.42);
-    k.col(-16, 16, -12, -2, y0); k.col(-4.6, 4.6, -7, -2.4, y0, { nocam: true });
-    k.b(lit('#e8e6dc'), 1.6, 4.4, y0, y0 + 0.55, -6.9, -4.6); k.b(lit('#f4f2ea'), 3.4, 4.4, y0 + 0.55, y0 + 0.75, -6.9, -6.2); k.b(lit('#5a4030'), 1.6, 4.4, y0, y0 + 1.2, -7, -6.9);
-    for (let i = 0; i < 6; i++) k.b(lit('#8a8a7a'), -1.0 + i * 0.16, -0.9 + i * 0.16, y0 + 0.1, y0 + 0.8, -2.9, -2.7);
-    k.b(lit('#d8482a'), 2.5, 3.1, y0 + 1.5, y0 + 1.95, -3.2, -2.7); k.b(lit('#3a2c20'), 2.78, 2.82, y0, y0 + 1.5, -2.97, -2.93);         // 붉은 갓의 등
+    NIGHT(k);
+    k.col(-16, 16, -12, -2, 4.0); k.col(-4.6, 4.6, -7, -2.4, 4.0, { nocam: true }); k.col(-44, -18, -14, -2, 12); k.col(18, 44, -14, -2, 17);
     // 바람에 창밖으로 날리는 흰 커튼
-    const cu = k.mesh(new THREE.PlaneGeometry(1.5, 2.6, 6, 1), lit('#eef0e4'), -3.6, y0 + 1.7, -1.7); cu.rotation.y = 0.5; cu.castShadow = false;
-    k.anim((dt, t) => { const p = cu.geometry.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i); p.setZ(i, Math.sin(t * 1.3 + x * 2.2) * 0.16 * (x + 0.75)); } p.needsUpdate = true; cu.rotation.y = 0.5 + Math.sin(t * 0.7) * 0.12; });
-    k.light(0, 6.6, -4.6, '#f2f0c0', 30, 13); k.light(2.8, 5.6, -2.2, '#ff8a50', 9, 9);
-    block(k, -44, -18, -14, -2, 12, M.greenN, 'z+', { win: M.winN, trim: M.stoneN, corn: M.stoneN }); block(k, 18, 44, -14, -2, 17, M.brickN, 'z+', { win: M.winN, trim: M.stoneN, corn: M.stoneN });
-    lamp(k, -9, 1.2, 4.6, false);
+    const cu = k.mesh(new THREE.PlaneGeometry(0.9, 2.3, 6, 1), lum('#aeb3a0'), -3.9, 5.75, -1.85); cu.rotation.y = 0.5; cu.castShadow = false; cu.material.side = THREE.DoubleSide;
+    k.anim((dt, t) => { const p = cu.geometry.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i); p.setZ(i, Math.sin(t * 1.3 + x * 3.2) * 0.14 * (x + 0.45)); } p.needsUpdate = true; cu.rotation.y = 0.5 + Math.sin(t * 0.7) * 0.12; });
+    baked(k, 'assets/nightwindows.glb?v=1', { figs: [['lady', 180, 'work']], flicker: 0.004 });
   });
 
   // ============ 3. 뉴욕의 영화관 ============

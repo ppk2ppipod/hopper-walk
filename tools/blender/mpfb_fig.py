@@ -40,12 +40,33 @@ POSES = {
     # 한 손을 얼굴 가까이 든 여자
     'lady': dict(spine=(3, 8, 12, 15, 16), neck=(14, 12, 10), thigh=(0.06, -1, -0.10), shin=(0.0, 0.16, -1),
                  armL=((0.28, -0.78, -0.54), (-0.36, -0.92, -0.06)), armR=((-0.14, -0.72, -0.68), (0.30, -0.30, 0.90))),
+    # 탁자 앞에 앉아 찻잔을 내려다보는 사람
+    'cup': dict(spine=(2, 5, 8, 10, 12), neck=(14, 12, 10), head=12, thigh=(0.07, -1, -0.06), shin=(0.0, -0.10, -1),
+                armL=((0.24, -0.70, -0.68), (-0.20, -0.96, -0.04)), armR=((-0.22, -0.72, -0.66), (0.30, -0.94, -0.02))),
+    # 의자에 기대앉아 두 손을 무릎에 둔 사람 (객석·열차·로비)
+    'lap': dict(spine=(-4, -2, 2, 5, 7), neck=(8, 6, 4), head=4, thigh=(0.09, -1, -0.04), shin=(0.0, -0.12, -1),
+                armL=((0.14, -0.22, -0.96), (-0.16, -0.90, -0.40)), armR=((-0.14, -0.22, -0.96), (0.16, -0.90, -0.40))),
+    # 무릎 위의 책이나 신문을 읽는 사람
+    'read': dict(spine=(0, 4, 9, 13, 16), neck=(22, 20, 16), head=18, thigh=(0.09, -1, -0.04), shin=(0.0, -0.12, -1),
+                 armL=((0.20, -0.40, -0.90), (-0.22, -0.90, 0.36)), armR=((-0.20, -0.40, -0.90), (0.22, -0.90, 0.36))),
+    # 서서 한 손을 턱에 괴고 생각에 잠긴 사람
+    'think': dict(spine=(0, 1, 3, 5, 6), neck=(12, 12, 10), head=14, thigh=None, shin=None,
+                  armL=((0.12, -0.22, -0.97), (-0.92, -0.38, -0.02)), armR=((-0.10, -0.38, -0.92), (0.22, -0.34, 0.92))),
+    # 그냥 서 있는 사람 (팔을 늘어뜨림)
+    'stand': dict(spine=(0, 1, 2, 3, 3), neck=(4, 3, 2), head=2, thigh=None, shin=None,
+                  armL=((0.14, -0.04, -0.99), (0.10, -0.14, -0.98)), armR=((-0.14, -0.04, -0.99), (-0.10, -0.14, -0.98))),
+    # 팔짱을 낀 채 선 사람
+    'arms': dict(spine=(0, 1, 2, 3, 3), neck=(4, 3, 2), head=2, thigh=None, shin=None,
+                 armL=((0.16, -0.26, -0.95), (-0.94, -0.32, 0.10)), armR=((-0.16, -0.26, -0.95), (0.94, -0.34, 0.02))),
+    # 책상에 앉아 서류를 보는 사람
+    'desk': dict(spine=(3, 8, 13, 17, 19), neck=(20, 18, 14), head=14, thigh=(0.09, -1, -0.04), shin=(0.0, -0.08, -1),
+                 armL=((0.26, -0.66, -0.70), (-0.30, -0.94, -0.10)), armR=((-0.26, -0.66, -0.70), (0.30, -0.94, -0.10))),
     # 카운터 아래로 몸을 숙인 점원
     'bend': dict(spine=(14, 24, 32, 38, 42), neck=(26, 12, 0), thigh=None, shin=None,
                  armL=((0.10, -0.42, -0.90), (-0.06, -0.62, -0.78)), armR=((-0.10, -0.42, -0.90), (0.06, -0.62, -0.78))),
 }
 
-def human(name, at, yaw, pose, mats, macro, seat=None, floor=0.0, sleeves='long', cloth_push=0.016, hair_push=0.006, collar=False):
+def human(name, at, yaw, pose, mats, macro, seat=None, floor=0.0, sleeves='long', cloth_push=0.016, hair_push=0.006, collar=False, skirt=False):
     """mats: dict(cloth, legs, skin, hair, lip, eye, shoe).  반환: dict(rig, obj, 머리 정보…)"""
     md = dict(gender=1.0, age=0.5, muscle=0.5, weight=0.5, proportions=0.5, height=0.5, cupsize=0.5, firmness=0.5,
               race=dict(asian=0.0, caucasian=1.0, african=0.0)); md.update(macro)
@@ -76,7 +97,7 @@ def human(name, at, yaw, pose, mats, macro, seat=None, floor=0.0, sleeves='long'
         elif best.startswith(FOOT_BONES): r = 'shoe'
         elif best.startswith('lowerarm') or best.startswith('upperarm02'): r = 'skin' if sleeves == 'short' else 'cloth'
         elif best.startswith('lowerleg'): r = 'skin' if sleeves == 'short' else 'legs'
-        elif best.startswith('upperleg'): r = 'cloth' if sleeves == 'short' else 'legs'
+        elif best.startswith('upperleg'): r = 'cloth' if (sleeves == 'short' or skirt) else 'legs'
         else: r = 'cloth'
         if r == 'head' and names.get('lips', 0) > 0.5: r = 'lip'
         sc = names.get('scalp', 0) > 0.5; scalp_f.append(sc)
@@ -116,6 +137,7 @@ def human(name, at, yaw, pose, mats, macro, seat=None, floor=0.0, sleeves='long'
             if b.startswith(('lowerleg', 'foot', 'toe')):
                 L = (BL['foot.' + s_][0] - BL['lowerleg01.' + s_][0]).length; t = along(i, BL['lowerleg01.' + s_][0], BL['foot.' + s_][0])
                 if sleeves == 'short': region[i] = 'shoe' if t > L - 0.02 else ('cloth' if t < 0.04 else 'skin')
+                elif skirt: region[i] = 'shoe' if t > L - 0.02 else ('cloth' if t < 0.03 else 'legs')
                 else: region[i] = 'shoe' if t > L - 0.03 else 'legs'
 
     # ---- 메시 다듬기 (선 자세에서): 보조 형상 삭제, 옷을 천처럼, 머리칼에 두께

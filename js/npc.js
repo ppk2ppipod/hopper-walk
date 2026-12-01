@@ -11,9 +11,7 @@ const suit = (c = '#2a2e36', hc = '#3a3630') => ({ coat: c, pants: c, shirt: '#c
 export const NPC_DEFS = [
   // 0. 밤을 지새우는 사람들
   // 1. 오토맷
-  P('초록 외투의 여인', { dress: '#2f4a38', hat: 'cloche', hatColor: '#c8a23c', hair: '#4a3020', skin: '#e2bea0' }, seat('au0'), ['…', '커피 한 잔이면 한참 앉아 있을 수 있거든요.'], { pose: { sx: 0.1, hx: -0.3, ar: -0.22, er: -0.75, al: 0.1, el: 0.25 } }),
   // 2. 밤의 창문
-  P('창 안의 여인', { dress: '#e8a8a0', hair: '#b8703a', skin: '#f0c8a8' }, stand(2, 0.7, -4.7, Math.PI, 4), ['…']),
   // 3. 뉴욕의 영화관
   P('안내원', { dress: '#2c4a8a', hair: '#8a5a22', skin: '#e8c0a0' }, stand(3, 3.9, -1.9, -1.2), ['…영화요? 수백 번은 봤어요.', '불이 켜질 때까지 여기 서 있는 게 제 일이에요.']),
   P('관객', suit('#22262c', '#2a2c30'), seat('ny0'), ['쉿.']),
