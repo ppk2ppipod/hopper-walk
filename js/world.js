@@ -77,8 +77,15 @@ function baked(k, url, o = {}) {
     for (const [name, [[ax, az], [bx, bz]], speed = 0.55, pause = 3] of (o.walkers || [])) {
       const root = g.scene.getObjectByName(name + '_rig'), fg = figs.find(x => x.name === name); if (!root || !fg) continue;
       fg.f.gait = speed; const dx = bx - ax, dz = bz - az, L = Math.hypot(dx, dz), T = L / speed, cyc = 2 * (T + pause);
-      k.anim((dt, t) => { const u = t % cyc, back = u >= T + pause, v = back ? u - T - pause : u, s = Math.min(1, v / T), q = back ? 1 - s : s;
-        root.position.x = ax + dx * q; root.position.z = az + dz * q; root.rotation.set(0, Math.atan2(back ? -dx : dx, back ? -dz : dz), 0); fg.kind = v < T ? 'walk' : 'stand'; });
+      // 따라다니는 그림자: 해(sun: [방향x, 방향z, 길이])나 가로등(lamp: [x, 높이, z])의 반대쪽으로 눕는다
+      let sh = null; const ws = o.walkShadow;
+      if (ws) { sh = new THREE.Mesh(new THREE.CircleGeometry(0.5, 20), new THREE.MeshBasicMaterial({ color: ws.color ?? 0x0c1210, transparent: true, opacity: ws.opacity ?? 0.55, depthWrite: false })); sh.rotation.x = -Math.PI / 2; sh.renderOrder = 1; k.g.add(sh); }
+      const gy = root.position.y;
+      k.anim((dt, t) => { const u = (((t + (ax + az) * 3) % cyc) + cyc) % cyc, back = u >= T + pause, v = back ? u - T - pause : u, s = Math.max(0, Math.min(1, v / T)), q = back ? 1 - s : s;
+        root.position.x = ax + dx * q; root.position.z = az + dz * q; root.rotation.set(0, Math.atan2(back ? -dx : dx, back ? -dz : dz), 0); fg.kind = v < T ? 'walk' : 'stand';
+        if (sh) { const wx = root.position.x, wz = root.position.z; let ux, uz, len;
+          if (ws.lamp) { const lx = wx - ws.lamp[0], lz = wz - ws.lamp[2], d = Math.hypot(lx, lz) || 1; ux = lx / d; uz = lz / d; len = Math.min(9, 1.75 * d / (ws.lamp[1] - 1.75)); } else { const d = Math.hypot(ws.sun[0], ws.sun[1]) || 1; ux = ws.sun[0] / d; uz = ws.sun[1] / d; len = ws.sun[2]; }
+          sh.position.set(k.o.x + wx + ux * len / 2, (ws.y ?? 0.16), k.o.z + wz + uz * len / 2); sh.scale.set(len, 0.34, 1); sh.rotation.z = -Math.atan2(uz, ux); } });
     }
     g.scene.position.set(k.o.x, 0, k.o.z); k.g.add(g.scene);
     if (o.onLoad) o.onLoad(g.scene);
@@ -345,94 +352,35 @@ export function buildWorld(scene, opt = {}) {
     NIGHT(k);
     k.col(4, 30, -30, -4, 12); k.col(3.2, 3.4, -1.8, -1.6, 7); k.col(-40, -12, -30, -6, 10);
     k.col(-9, -1, 13, 17, 9, { nocam: true });            // 내려다보는 자리 (맞은편 건물 위층)
-    // 걷는 사람을 따라다니는 긴 그림자: 화면 밖 오른쪽 가로등(17, 5.5, 2.4)의 반대쪽으로 눕는다
-    const sh = k.mesh(new THREE.CircleGeometry(0.5, 20), new THREE.MeshBasicMaterial({ color: 0x0c1210, transparent: true, opacity: 0.6, depthWrite: false }), 0, 0.16, 0); sh.rotation.x = -Math.PI / 2; sh.castShadow = false; sh.renderOrder = 1;
-    let walker = null;
-    baked(k, 'assets/nightshadows.glb?v=1', { figs: [['walker', 90, 'walk']], walkers: [['walker', [[-14, 1.2], [1.6, 0.6]], 0.5, 4]], flicker: 0,
-      onLoad: sc => { walker = sc.getObjectByName('walker_rig'); },
-      tick: () => { if (!walker) return; const wx = walker.position.x, wz = walker.position.z, dx = wx - 17, dz = wz - 2.4, d = Math.hypot(dx, dz), len = Math.min(9, 1.75 * d / (5.5 - 1.75));
-        sh.position.set(k.o.x + wx + dx / d * len / 2, 0.16, k.o.z + wz + dz / d * len / 2); sh.scale.set(len, 0.34, 1); sh.rotation.z = -Math.atan2(dz, dx); } });
+    baked(k, 'assets/nightshadows.glb?v=1', { figs: [['walker', 90, 'walk']], walkers: [['walker', [[-14, 1.2], [1.6, 0.6]], 0.5, 4]], walkShadow: { lamp: [17, 5.5, 2.4], opacity: 0.6 }, flicker: 0 });
   });
 
   // ============ 8. 밤의 기차 (철길의 노을) ============
   set(8, k => {
     ground(k, mat('#1f2e22'), 400);
-    // 가로지르는 철길: 자갈 둑, 침목, 노을빛을 받아 반짝이는 두 줄의 레일
-    k.q(mat('#3a3a34'), [-200, 0.02, 2.6], [200, 0.02, 2.6], [200, 0.5, 1.6], [-200, 0.5, 1.6]); k.b(mat('#45443c'), -200, 200, 0, 0.5, -1.4, 1.6); k.q(mat('#3a3a34'), [-200, 0.5, -1.4], [200, 0.5, -1.4], [200, 0.02, -2.4], [-200, 0.02, -2.4]);
-    for (let x = -80; x < 80; x += 0.7) k.b(mat('#2a221c'), x, x + 0.28, 0.5, 0.56, -0.9, 1.1);
-    for (const z of [-0.55, 0.75]) { k.b(mat('#5a5a5a'), -200, 200, 0.56, 0.68, z - 0.04, z + 0.04); k.b(lum('#e8a058'), -200, 200, 0.68, 0.69, z - 0.03, z + 0.03); }
-    k.col(-200, 200, -1.4, 1.6, 0.5);
-    // 신호소: 노을을 등진 검은 실루엣
-    const d = mat('#141a18');
-    k.solid(d, -11.5, -7.5, 0, 6.2, -6.5, -3.5); k.b(d, -12, -7, 6.2, 6.45, -7, -3);
-    k.q(mat('#1c2422'), [-12.2, 6.45, -7.2], [-6.8, 6.45, -7.2], [-8.6, 8.2, -5.5], [-10.4, 8.2, -5.5]); k.q(mat('#1c2422'), [-12.2, 6.45, -2.8], [-6.8, 6.45, -2.8], [-8.6, 8.2, -4.5], [-10.4, 8.2, -4.5]);
-    k.q(mat('#1c2422'), [-12.2, 6.45, -7.2], [-12.2, 6.45, -2.8], [-10.4, 8.2, -4.5], [-10.4, 8.2, -5.5]); k.q(mat('#1c2422'), [-6.8, 6.45, -7.2], [-6.8, 6.45, -2.8], [-8.6, 8.2, -4.5], [-8.6, 8.2, -5.5]); k.b(d, -10.4, -8.6, 8.2, 8.25, -5.5, -4.5);
-    k.b(d, -9.9, -9.4, 8.2, 9.6, -5.3, -4.8);
-    for (const x of [-10.9, -9.5, -8.1]) k.b(lit('#3a4a3c'), x - 0.45, x + 0.45, 4.2, 5.6, -3.5, -3.46);
-    k.b(lit('#2a342c'), -10, -9, 0.2, 2.2, -3.5, -3.46); for (let i = 0; i < 5; i++) k.b(d, -7.5, -6.2 + i * 0.01, i * 0.5, i * 0.5 + 0.1, -4.2 + i * 0.01, -3.6);
-    cyl(k, d, -4.6, 0, -3.6, 0.08, 7.4, 6); k.b(d, -5.6, -3.6, 6.6, 6.72, -3.66, -3.54); cyl(k, d, 9, 0, -4.4, 0.07, 5.6, 6);
-    k.b(d, -13.6, -12.4, 0, 1.3, -5.2, -4.2); cyl(k, d, -13, 1.3, -4.7, 0.5, 0.9, 10);
-    // 낮게 굽이치는 검푸른 언덕
-    for (const [x, z, sx, sy, c] of [[-90, -90, 150, 9, '#182a22'], [70, -110, 170, 12, '#16261f'], [10, -150, 240, 16, '#1c3028'], [-160, -130, 120, 14, '#16261f'], [170, -80, 90, 8, '#182a22']]) ball(k, mat(c), x, 0, z, 1, sx, sy, 30);
+    k.col(-200, 200, -1.4, 1.6, 0.5); k.col(-11.5, -7.5, -6.5, -3.5, 6.2);
+    baked(k, 'assets/railroad.glb?v=1', { flicker: 0 });
   });
 
   // ============ 9. 주유소 ============
   set(9, k => {
     ground(k, mat('#2a3a2c'), 300);
-    // 숲으로 휘어 들어가는 길과 마른 풀
-    k.b(mat('#6a6458'), -14, -4, 0, 0.03, -120, 60); k.b(mat('#7a7262'), -4, 14, 0, 0.04, -9, 8); k.b(mat('#b08a3c'), -18, -14, 0, 0.5, -120, 60); k.b(mat('#a8823a'), -4, -2.6, 0, 0.3, -120, -9);
-    for (let i = 0; i < 420; i++) { const x = -18.5 + r() * 4.5, z = -70 + r() * 110, h = 0.5 + r() * 0.7; k.b(mat(r() < 0.5 ? '#c09a44' : '#a8782e'), x, x + 0.06, 0, h, z, z + 0.06); }
-    // 흰 판잣집 주유소와 붉은 지붕, 불 켜진 창
-    const wh = mat('#dedccc');
-    k.solid(wh, 7, 13.5, 0, 3.2, -7.5, -1.5); k.q(mat('#9a3428'), [6.6, 3.2, -1.1], [13.9, 3.2, -1.1], [13.9, 4.9, -4.5], [6.6, 4.9, -4.5]); k.q(mat('#7a2a22'), [6.6, 3.2, -7.9], [13.9, 3.2, -7.9], [13.9, 4.9, -4.5], [6.6, 4.9, -4.5]);
-    k.t(wh, [7, 3.2, -1.5], [7, 3.2, -7.5], [7, 4.8, -4.5]); k.t(wh, [13.5, 3.2, -1.5], [13.5, 3.2, -7.5], [13.5, 4.8, -4.5]);
-    k.b(lum('#f4eab0'), 8, 10.4, 1.0, 2.5, -1.5, -1.44); k.b(wh, 9.17, 9.23, 1.0, 2.5, -1.44, -1.4); k.b(lum('#f4eab0'), 6.94, 7, 1.0, 2.5, -5.6, -3.4); k.b(lum('#e8dca0'), 11.2, 12.4, 0.1, 2.5, -1.5, -1.44);
-    k.b(mat('#b03a2c'), 6.4, 14, 3.1, 3.3, -1.2, -1.0); cyl(k, mat('#8a2c24'), 10.2, 4.9, -4.5, 0.3, 1.0, 8);
-    // 붉은 주유기 셋: 흰 유리 구슬을 인 채 불빛 아래 서 있다
-    for (const x of [-0.5, 1.6, 3.7]) { k.solid(mat('#b8322a'), x - 0.3, x + 0.3, 0.14, 1.9, 0.2, 0.75); k.b(mat('#8a2620'), x - 0.34, x + 0.34, 1.9, 2.0, 0.16, 0.79); k.b(lum('#f0ecd8'), x - 0.2, x + 0.2, 1.1, 1.6, 0.75, 0.77); ball(k, glow('#fff6dc'), x, 2.3, 0.48, 0.3, 1, 1.05, 0.5); cyl(k, mat('#3a3a38'), x + 0.36, 0.4, 0.48, 0.03, 1.2, 6); }
-    k.b(mat('#9a9484'), -1.4, 4.6, 0, 0.14, -0.1, 1.05);
-    // 높은 간판 기둥과 둥근 간판
-    cyl(k, mat('#e4e2d4'), -1.6, 0, -1.6, 0.07, 6.2, 8); k.b(mat('#e4e2d4'), -1.6, -0.3, 6.0, 6.08, -1.64, -1.56); const sg = k.mesh(new THREE.CylinderGeometry(0.75, 0.75, 0.08, 24), lum('#f4f0e0'), -0.3, 5.2, -1.6); sg.rotation.x = Math.PI / 2; sg.castShadow = false;
-    k.b(lit('#c8382a'), -0.7, 0.1, 5.05, 5.35, -1.55, -1.5); k.col(-1.7, -1.5, -1.7, -1.5, 6);
-    // 어둠이 고이는 숲
-    for (let i = 0; i < 46; i++) { const side = i % 2, x = side ? -24 - r() * 30 : -14 + r() * 60, z = side ? -60 + r() * 100 : -16 - r() * 40; tree(k, x, z, 3 + r() * 3, 3.5 + r() * 3, mat(['#16261e', '#1c3026', '#12201a'][i % 3])); }
-    k.solid(mat('#12201a'), -60, 60, 0, 9, -70, -52); k.b(mat('#12201a'), -70, -40, 0, 9, -70, 60);
-    k.light(1.6, 3.4, 1.8, '#fff2c8', 40, 14); k.light(9, 2.4, 0.2, '#ffe9a8', 16, 10);
+    k.col(7, 13.5, -7.5, -1.5, 3.2); k.col(-1.7, -1.5, -1.7, -1.5, 6); for (const x of [-0.5, 1.6, 3.7]) k.col(x - 0.3, x + 0.3, 0.2, 0.75, 1.9);
+    baked(k, 'assets/gas.glb?v=1', { figs: [['keeper', -109, 'work']], flicker: 0.012 });
   });
 
   // ============ 10. 맨해튼 브리지 루프 ============
   set(10, k => {
-    ground(k, mat('#7a7c74'), 220); k.b(M.walk, -120, 120, 0, 0.14, -4, 4.4); k.col(-120, 120, -4, 4.4, 0.14);
-    // 길게 가로지르는 돌 옹벽과 그 위의 고가 선로
-    k.solid(mat('#a8a698'), -120, 120, 0, 3.6, -7, -4); k.b(mat('#8e8c7e'), -120, 120, 3.6, 3.9, -7.2, -3.8); for (let x = -118; x < 120; x += 6) k.b(mat('#96948a'), x, x + 0.4, 0, 3.6, -4, -3.9);
-    for (let x = -120; x < 120; x += 1.6) k.b(M.greenD, x, x + 0.08, 3.9, 5.0, -4.1, -4.02); k.b(M.greenD, -120, 120, 5.0, 5.1, -4.12, -4.0);
-    k.b(M.greenD, 3, 3.16, 3.9, 10.4, -5.2, -5.04); k.b(M.greenD, 3, 4.6, 10.2, 10.36, -5.2, -5.04); ball(k, M.cream, 4.6, 10.0, -5.12, 0.26);
-    for (const x of [-30, 34]) k.b(M.greenD, x, x + 0.14, 3.9, 9, -6, -5.86);
-    // 뒤쪽의 낡은 공동주택들, 물탱크, 굴뚝
-    const cols = ['#8c3b2a', '#9a6a3c', '#6e2c22', '#a8825a', '#7a4a3a', '#8a8474', '#93402e'];
-    let x = -110, i = 0; while (x < 110) { const w = 12 + r() * 12, h = 11 + r() * 12; block(k, x, x + w, -24, -12, h, mat(cols[i % cols.length]), 'z+', { y0: 5.2, win: M.winD, shade: (a, f) => (a + f + i) % 3 === 0 ? [M.shade, 0.5] : null, bay: 2.4 }); if (i % 3 === 1) { cyl(k, mat('#5a4030'), x + w * 0.5, h + 1.4, -18, 1.4, 2.6, 12); cyl(k, mat('#4a3428'), x + w * 0.5, h + 4, -18, 1.5, 0.3, 12, 0.2); for (const a of [-1, 1]) k.b(mat('#3a2a22'), x + w * 0.5 + a - 0.06, x + w * 0.5 + a + 0.06, h, h + 1.4, -18.06, -17.94); } x += w + (i % 4 === 2 ? 3 : 0.3); i++; }
-    k.solid(mat('#5a3a30'), -52, -49.4, 0, 30, -30, -27.4); k.solid(mat('#38424a'), 60, 68, 0, 40, -60, -52);
-    k.b(mat('#d8c890'), -24, -12, 5.6, 9.2, -11.9, -11.8); k.b(mat('#3a4a44'), -24.2, -11.8, 5.4, 5.6, -11.95, -11.75);       // 광고판
-    lamp(k, -16, 3.2, 4.8, false); hydrant(k, 12, 3.4);
+    ground(k, mat('#7a7c74'), 220);
+    k.col(-120, 120, -4, 4.4, 0.14); k.col(-120, 120, -7, -4, 3.6);
+    baked(k, 'assets/bridgeloop.glb?v=1', { figs: [['walker', 90, 'walk']], walkers: [['walker', [[-13, 2.2], [3, 2.2]], 0.55, 5]], walkShadow: { sun: [-0.8, -0.54, 5.2], color: 0x3a3c38, opacity: 0.5 }, flicker: 0 });
   });
 
   // ============ 11. 밤의 거리 (도시) ============
   set(11, k => {
     ground(k, mat('#8a8a80'), 260);
-    // 공원 모퉁이: 잔디와 길, 나무
-    k.b(mat('#6a8450'), -60, -8, 0, 0.1, 2, 60); k.q(mat('#c4bfa2'), [-60, 0.12, 14], [-8, 0.12, 30], [-8, 0.12, 34], [-60, 0.12, 18]); k.q(mat('#c4bfa2'), [-34, 0.12, 2], [-30, 0.12, 2], [-18, 0.12, 60], [-22, 0.12, 60]);
-    for (let i = 0; i < 16; i++) tree(k, -56 + r() * 44, 5 + r() * 50, 3 + r() * 2, 2.6 + r() * 2, mat(i % 2 ? '#3f5a3a' : '#4a6a42'));
-    k.b(M.walk, -64, 70, 0, 0.14, -3, 2);
-    // 망사르드 지붕을 인 크림색 큰 건물
-    block(k, -30, -6, -24, -4, 20, mat('#d9cfa4'), 'z+ x+ x-', { bay: 2.6, win: M.winD, trim: mat('#b8ae88'), corn: mat('#b8ae88') });
-    const sl = mat('#3a4248'); k.q(sl, [-30.3, 20, -3.7], [-5.7, 20, -3.7], [-7.5, 25, -6.5], [-28.5, 25, -6.5]); k.q(sl, [-5.7, 20, -3.7], [-5.7, 20, -24.3], [-7.5, 25, -21.5], [-7.5, 25, -6.5]); k.q(sl, [-30.3, 20, -3.7], [-30.3, 20, -24.3], [-28.5, 25, -21.5], [-28.5, 25, -6.5]); k.q(sl, [-30.3, 20, -24.3], [-5.7, 20, -24.3], [-7.5, 25, -21.5], [-28.5, 25, -21.5]);
-    k.b(mat('#2c3238'), -28.5, -7.5, 25, 25.2, -21.5, -6.5); for (let x = -27; x < -8; x += 3.4) { k.b(mat('#d9cfa4'), x, x + 1.4, 21, 23.2, -4.9, -4.3); k.b(M.winD, x + 0.25, x + 1.15, 21.3, 22.8, -4.3, -4.26); } for (const x of [-25, -17, -11]) k.b(mat('#8c3b2a'), x, x + 1.2, 25, 28, -15, -13.8);
-    // 붉은 연립주택의 줄과 평평한 지붕들
-    let x = -2, i = 0; while (x < 64) { const w = 7 + r() * 3; block(k, x, x + w, -22, -4, 12 + (i % 3), mat(['#8c3b2a', '#93402e', '#7a3426', '#9a4a34'][i % 4]), 'z+', { bay: 2.3, win: M.winD, trim: mat('#c9c0a0'), corn: mat('#6e2c22') }); k.b(mat('#6e2c22'), x + 1, x + 2, 12 + (i % 3), 14 + (i % 3), -18, -17); x += w + 0.1; i++; }
-    for (const [x0, x1, z0, z1, h, c] of [[-62, -36, -24, -4, 14, '#9a6a3c'], [-62, -34, -58, -32, 18, '#8a8474'], [-28, -2, -60, -32, 15, '#8c3b2a'], [4, 34, -58, -30, 22, '#a8825a'], [40, 70, -60, -30, 16, '#7a4a3a'], [-20, 20, -96, -68, 28, '#8a8474'], [28, 64, -100, -68, 24, '#9a6a3c'], [-70, -30, -100, -66, 20, '#7a4a3a']]) block(k, x0, x1, z0, z1, h, mat(c), 'z+ x+', { win: M.winD, bay: 3 });
-    // 내려다보는 높은 자리
-    k.col(-12, 12, 34, 42, 24, { nocam: true }); k.b(mat('#8a8474'), -12, 12, 23.6, 24, 34, 42);
-    for (let i = 0; i < 26; i++) { const px = -50 + r() * 100, pz = -2.4 + r() * 4; k.b(mat(r() < 0.5 ? '#1c1c20' : '#3a3038'), px, px + 0.4, 0.14, 1.75, pz, pz + 0.3); }
+    k.col(-12, 12, 34, 42, 24, { nocam: true });            // 내려다보는 높은 자리
+    baked(k, 'assets/city.glb?v=1', { figs: [['walkA', 90, 'walk'], ['walkB', -90, 'walk']], walkers: [['walkA', [[-24, -0.4], [22, 0.6]], 0.7, 2], ['walkB', [[30, 0.8], [-12, -1.2]], 0.6, 3]], walkShadow: { sun: [-0.5, -0.62, 1.7], color: 0x3a3c38, opacity: 0.5 }, flicker: 0 });
   });
 
   // ============ 12. 코너 살롱 ============

@@ -174,6 +174,28 @@ def gable(name, x0, x1, z0, z1, ybase, rise, m_roofA, m_roofB, m_wall, grp='shel
         Q(name + 'B', [(x0 - over, ybase, z0 - over), (x0 - over, ybase, z1 + over), (xc, ybase + rise, z1 + over), (xc, ybase + rise, z0 - over)], m_roofB, grp, 0.08)
         for i, z in enumerate((z0, z1)): Q(name + f'G{i}', [(x0, ybase, z), (x1, ybase, z), (xc, ybase + rise * 0.94, z)], m_wall, grp)
 
+def block(name, x0, x1, z0, z1, h, m, faces, pane, trim, grp='far', y0=1.3, fh=3.3, bay=2.7, ww=1.15, wh=1.8, shade=None, lit=None, cornice=None):
+    """창이 줄지어 난 건물 한 채. faces: 'z+ z- x+ x-' 중 창을 낼 면.  shade(i, 층) → (재질, 내린 비율) | None,  lit(i, 층) → 재질 | None"""
+    B(name, x0, x1, 0, h, z0, z1, m, grp)
+    if cornice: B(name + 'c', x0 - 0.25, x1 + 0.25, h - 0.45, h, z0 - 0.25, z1 + 0.25, cornice, grp)
+    floors = max(1, int((h - y0 - 0.6) / fh))
+    for f in faces.split():
+        for fl in range(floors):
+            y = y0 + fl * fh
+            a0, a1 = (x0 + 0.5, x1 - 0.5) if f[0] == 'z' else (z0 + 0.5, z1 - 0.5)
+            n = max(1, round((a1 - a0) / bay)); step = (a1 - a0) / n; d = 0.06
+            for i in range(n):
+                c = a0 + step * (i + 0.5); pm = (lit(i, fl) if lit else None) or pane; sh = shade(i, fl) if shade else None; tag = f'{name}{f}{fl}_{i}'
+                if f == 'z+': fa, fb = z1, z1 + d
+                elif f == 'z-': fa, fb = z0 - d, z0
+                elif f == 'x+': fa, fb = x1, x1 + d
+                else: fa, fb = x0 - d, x0
+                def put(nm, lo, hi, ya, yb, mm, extra=0.0):
+                    if f[0] == 'z': B(nm, lo, hi, ya, yb, fa - (extra if f == 'z-' else 0), fb + (extra if f == 'z+' else 0), mm, grp)
+                    else: B(nm, fa - (extra if f == 'x-' else 0), fb + (extra if f == 'x+' else 0), ya, yb, lo, hi, mm, grp)
+                put(tag, c - ww / 2, c + ww / 2, y, y + wh, pm); put(tag + 's', c - ww / 2 - 0.12, c + ww / 2 + 0.12, y - 0.14, y, trim, 0.06); put(tag + 'h', c - ww / 2 - 0.08, c + ww / 2 + 0.08, y + wh, y + wh + 0.12, trim, 0.03)
+                if sh: put(tag + 'd', c - ww / 2, c + ww / 2, y + wh * (1 - sh[1]), y + wh, sh[0], 0.02)
+
 def chair(name, x, z, deg, m, grp='props', seat=0.45, back=0.95):
     """앱 좌표 (x, z)에 의자를 놓는다. deg=0 이면 앉은 사람이 +z(보는 사람 쪽)를 본다."""
     y = -z
