@@ -25,8 +25,6 @@ export const NPC_DEFS = [
   // 15. 고가 열차의 밤
   // 17. 호텔 로비
   // 18. 여름 저녁
-  P('현관의 소녀', { dress: '#e8a0a0', hair: '#b8703a', skin: '#f0c8a8' }, stand(18, 2.2, -1.3, 1.4, 0.45), ['…', '더워서 잠이 안 와요.']),
-  P('현관의 청년', { coat: '#c4bda6', pants: '#3a4a6a', shirt: '#c4bda6', hair: '#5a4028', skin: '#e2b490' }, stand(18, 3.3, -1.2, -1.5, 0.45), ['…그래서 말인데.', '…']),
 ];
 
 const tmp = new THREE.Vector3();
