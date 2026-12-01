@@ -205,13 +205,58 @@ export function buildWorld(scene, opt = {}) {
       fragmentShader: 'varying vec3 vN, vV, vW; void main(){ float f = pow(1.0 - abs(dot(normalize(vN), normalize(vV))), 3.0); float st = smoothstep(0.6, 0.95, sin(vW.x * 0.8 + vW.y * 1.6 + vW.z * 0.5) * 0.5 + 0.5); vec3 c = mix(vec3(0.20, 0.34, 0.31), vec3(0.50, 0.66, 0.60), f); gl_FragColor = vec4(c, 0.03 + 0.34 * f + 0.03 * st); }' });
     // 형광등의 아주 미세한 밝기 변화 (알아차리기 어려울 만큼)
     const lit0 = []; k.anim((dt, t) => { const c = 1 + 0.010 * Math.sin(t * 0.9) + 0.005 * Math.sin(t * 7.3 + 1.0); for (const m of lit0) m.color.setScalar(c); });
-    new GLTFLoader().load('assets/nighthawks.glb?v=5', g => {
+    // 인물의 움직임: 뼈를 아주 조금씩 돌린다 (숨, 고개, 팔). 축은 인물이 향한 방향 기준
+    const UP = new THREE.Vector3(0, 1, 0), tAx = new THREE.Vector3(), tQ = new THREE.Quaternion(), tQ2 = new THREE.Quaternion();
+    const pulse = (t, period, dur, ph = 0) => { const x = (t + ph) % period, a = Math.min(1, x / 1.6), b = Math.min(1, Math.max(0, (x - dur) / 1.6)); return a * a * (3 - 2 * a) * (1 - b * b * (3 - 2 * b)); };
+    const figs = [];
+    function rigOf(scene, name, yaw) {
+      const root = scene.getObjectByName(name + '_rig'); if (!root) return null;
+      const B = {}; root.traverse(o => { if (o.isBone) { const n = o.name.replace(/_\d+$/, ''); if (!B[n]) B[n] = o; } });
+      const side = new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw)), front = new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw));
+      const J = {};
+      const f = { side, front, set(n, rots) {                       // rots: [[축, 각], …] 를 처음 자세 위에 겹친다
+        let j = J[n]; if (j === undefined) { const b = B[n]; if (!b) { J[n] = null; return; } const pq = new THREE.Quaternion(); b.parent.getWorldQuaternion(pq); j = J[n] = { b, q0: b.quaternion.clone(), pinv: pq.invert() }; }
+        if (!j) return;
+        tQ.identity(); for (const [ax, an] of rots) { tAx.copy(ax).applyQuaternion(j.pinv); tQ2.setFromAxisAngle(tAx, an); tQ.premultiply(tQ2); }
+        j.b.quaternion.copy(tQ).multiply(j.q0);
+      } };
+      return f;
+    }
+    k.anim((dt, t) => {
+      for (const { f, ph, kind } of figs) {
+        const br = Math.sin(t * 1.35 + ph);                              // 숨
+        f.set('spine02', [[f.side, br * 0.012]]); f.set('spine01', [[f.side, br * 0.008]]);
+        let turn = 0.06 * Math.sin(t * 0.21 + ph) + 0.035 * Math.sin(t * 0.37 + ph * 2.1), nod = 0.03 * Math.sin(t * 0.17 + ph * 1.3), tilt = 0.02 * Math.sin(t * 0.13 + ph);
+        if (kind === 'gent') { const p = pulse(t, 19, 5, 3); turn += 0.30 * p; nod -= 0.04 * p; f.set('lowerarm01R', [[f.side, -0.05 * pulse(t, 13, 2.5, 6)]]); }
+        if (kind === 'lady') { const p = pulse(t, 23, 4, 12); turn -= 0.26 * p; tilt += 0.05 * p;
+          f.set('lowerarm01R', [[f.side, 0.07 * Math.sin(t * 0.55) + 0.03 * Math.sin(t * 1.3)], [UP, 0.05 * Math.sin(t * 0.4)]]); f.set('wristR', [[f.front, 0.12 * Math.sin(t * 0.7 + 1)]]);
+          f.set('spine04', [[f.front, 0.012 * Math.sin(t * 0.3)]]); }
+        if (kind === 'man') { const p = pulse(t, 27, 3.5, 9); nod += 0.05 * p; f.set('lowerarm01R', [[f.side, -0.16 * p]]); f.set('spine03', [[f.side, 0.01 * Math.sin(t * 0.25)]]); }
+        if (kind === 'cook') { const p = pulse(t, 17, 5, 1), w = Math.sin(t * 1.5), w2 = Math.sin(t * 1.5 + 1.2);
+          nod -= 0.16 * p; turn += 0.10 * p;
+          f.set('spine04', [[f.side, 0.025 * Math.sin(t * 0.75) - 0.05 * p]]);
+          f.set('upperarm01L', [[f.side, 0.07 * w * (1 - p)]]); f.set('upperarm01R', [[f.side, -0.07 * w * (1 - p)]]);
+          f.set('lowerarm01L', [[f.side, 0.09 * w2 * (1 - p)]]); f.set('lowerarm01R', [[f.side, -0.09 * w2 * (1 - p)]]); }
+        f.set('head', [[UP, turn], [f.side, nod], [f.front, tilt]]);
+      }
+    });
+    // 김: 커피 통과 잔 위로 옅게 피어오른다
+    { const cv = document.createElement('canvas'); cv.width = cv.height = 64; const cx = cv.getContext('2d'); const gr = cx.createRadialGradient(32, 32, 0, 32, 32, 32);
+      gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.5, 'rgba(255,255,255,0.35)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); cx.fillStyle = gr; cx.fillRect(0, 0, 64, 64);
+      const tex = new THREE.CanvasTexture(cv), puffs = [];
+      for (const [x, y, z, rise, size] of [[1.75, 2.08, -6.2, 0.5, 0.26], [2.36, 2.08, -6.2, 0.5, 0.26], [-1.5, 1.23, -1.62, 0.22, 0.10], [-0.6, 1.23, -4.42, 0.22, 0.10], [0.28, 1.23, -4.36, 0.22, 0.10], [1.2, 1.23, -1.7, 0.22, 0.10]])
+        for (let i = 0; i < 3; i++) { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, color: 0xece6d2, transparent: true, opacity: 0, depthWrite: false })); sp.renderOrder = 2; k.g.add(sp); puffs.push({ sp, x: k.o.x + x, y, z: k.o.z + z, rise, size, o: i / 3 + x * 0.37 }); }
+      k.anim((dt, t) => { for (const p of puffs) { const q = (t * 0.17 + p.o) % 1; p.sp.position.set(p.x + Math.sin(t * 0.6 + p.o * 9) * 0.03 * q, p.y + q * p.rise, p.z + Math.cos(t * 0.5 + p.o * 7) * 0.02 * q); const sc = p.size * (0.35 + q * 0.9); p.sp.scale.set(sc, sc * 1.25, 1); p.sp.material.opacity = Math.sin(Math.PI * q) * 0.2; } });
+    }
+    new GLTFLoader().load('assets/nighthawks.glb?v=6', g => {
       g.scene.traverse(me => {
         if (!me.isMesh) return;
         if (me.name.startsWith('nh_glass')) { me.material = glassMat; me.renderOrder = 3; }
-        else { const map = me.material.map; me.material = new THREE.MeshBasicMaterial({ map, side: THREE.DoubleSide }); if (/nh_(interior|props|fig|face)/.test(me.name)) lit0.push(me.material); }
+        else { const map = me.material.map; me.material = new THREE.MeshBasicMaterial({ map, side: THREE.DoubleSide }); if (me.isSkinnedMesh) me.frustumCulled = false; if (me.isSkinnedMesh || /nh_(interior|props|fig)/.test(me.name)) lit0.push(me.material); }
         me.castShadow = me.receiveShadow = false;
       });
+      g.scene.updateWorldMatrix(true, true);
+      for (const [name, yaw, ph] of [['man', Math.PI, 0.3], ['gent', 14 * Math.PI / 180, 1.9], ['lady', -6 * Math.PI / 180, 3.4], ['cook', -75 * Math.PI / 180, 5.2]]) { const f = rigOf(g.scene, name, yaw); if (f) figs.push({ f, ph, kind: name }); }
       g.scene.position.set(k.o.x, 0, k.o.z); k.g.add(g.scene);
     });
   });

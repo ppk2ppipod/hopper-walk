@@ -102,7 +102,7 @@ const SC = (i, name, sub, o) => ({
   tour: o.tour.map(t => ({ p: at(i, t[0], t[1]), look: L3(i, t[2], t[3], t[4]), h: t[5] ?? 1.6, fov: t[6] ?? 52, wait: 10 })),
 });
 const SCENES = [
-  SC(0, '밤을 지새우는 사람들', 'Nighthawks · 1942', { sky: NIGHTSKY, amb: 'diner', b: [-14, 20, 3.6, 15], baked: true, oil: { sat: 1.0, gain: 1.12, lift: [0.004, 0.008, 0.008] }, tour: [[3.12, 11.29, -1.76, 2.08, 0.32, 1.62, 30.5], [3.5, 11.5, -1.5, 2.08, 0.32, 1.62, 30.5], [2.8, 11.1, -2.0, 2.08, 0.32, 1.62, 30.5]] }),
+  SC(0, '밤을 지새우는 사람들', 'Nighthawks · 1942', { sky: NIGHTSKY, amb: 'diner', b: [-14, 20, 3.6, 15], baked: true, oil: { sat: 1.0, gain: 1.12, lift: [0.004, 0.008, 0.008] }, move: { travel: 2.6, look: 0.75 }, tour: [[3.12, 11.29, -1.76, 2.08, 0.32, 1.62, 30.5], [1.2, 6.8, 0.0, 1.5, -3.8, 1.62, 32], [3.4, 3.9, 0.2, 1.45, -4.8, 1.58, 34], [-4.6, 5.2, -1.2, 1.45, -2.0, 1.6, 36]] }),
   SC(1, '오토맷', 'Automat · 1927', { sky: NIGHTSKY, amb: 'cafe', b: [-5.5, 5.5, -4.2, 4.5], oil: { sat: 0.86, gain: 0.98, lift: [0.016, 0.012, 0.006] }, tour: [[0.5, 1.3, 0.25, 1.1, -2.7, 1.45, 42], [0.3, 1.5, 0.25, 1.1, -2.7, 1.45, 42], [0.75, 1.15, 0.25, 1.1, -2.7, 1.45, 42]] }),
   SC(2, '밤의 창문', 'Night Windows · 1928', { sky: NIGHTSKY, amb: 'nightcity', b: [-14, 14, -1.3, 12], tour: [[2.4, 6.5, 0, 5.7, -3.6, 5.3, 46], [-3, 6.8, -0.5, 5.7, -3.6, 5.3, 46], [0.4, 5.6, 0.5, 5.8, -4, 5.1, 48]] }),
   SC(3, '뉴욕의 영화관', 'New York Movie · 1939', { sky: NIGHTSKY, amb: 'theatre', b: [-9.5, 4, -4.6, 4.6], tour: [[0.6, 3.8, 0.9, 2.2, -8], [1.8, 2.6, 3.8, 1.6, -2], [-3, 2.4, -5.5, 3.8, -14]] }),
@@ -507,9 +507,9 @@ function tourStart(fromHere) {
   const a = tour[k], b = tour[(k + 1) % tour.length];
   let ax = a.p[0], az = a.p[1];
   if (fromHere) { ax = player.pos.x; az = player.pos.z; }          // 직접 걷다가 켰으면 지금 선 자리에서 시작
-  const dx = b.p[0] - ax, dz = b.p[1] - az, d = Math.hypot(dx, dz) || 1, travel = Math.min(d * 0.8, SHOT_TRAVEL);
+  const dx = b.p[0] - ax, dz = b.p[1] - az, d = Math.hypot(dx, dz) || 1, mv = SCENES[state.si].move || {}, travel = Math.min(d * 0.8, mv.travel ?? SHOT_TRAVEL);
   asmr.from = [ax, az]; asmr.to = [ax + dx / d * travel, az + dz / d * travel];
-  asmr.eyeH = a.h ?? 1.6; asmr.fov = a.fov ?? 52;
+  asmr.eyeH = a.h ?? 1.6; asmr.fov = a.fov ?? 52; asmr.fovA = asmr.fov; asmr.fovB = mv.look ? (b.fov ?? asmr.fov) : asmr.fov; asmr.lookK = mv.look ?? 0.1;
   if (!fromHere) { camera.fov = asmr.fov; camera.updateProjectionMatrix(); }      // 새 그림은 처음부터 제 화각으로 (들어오며 줌이 움직이지 않게)
   asmr.lookA = a.look; asmr.lookB = b.look; asmr.sceneT = 0; asmr.shotT = 0; asmr.fresh = true;
   player.pos.x = ax; player.pos.z = az;
@@ -525,7 +525,8 @@ function updateAsmr(dt) {
   const sup = W.support(p.x, p.z, p.y);
   if (asmr.fresh) p.y = sup; else p.y += (sup - p.y) * Math.min(1, dt * 3);
   // 시선: 한 곳을 보다가 다음 볼거리 쪽으로 아주 조금만, 그리고 숨 쉬는 정도의 미세한 흔들림
-  lerp3(asmr.lookA, asmr.lookB, 0.1 * s, lookP);
+  lerp3(asmr.lookA, asmr.lookB, (asmr.lookK ?? 0.1) * s, lookP);
+  if (asmr.fovB !== undefined) asmr.fov = asmr.fovA + (asmr.fovB - asmr.fovA) * (asmr.lookK ?? 0.1) * s;      // 다가가며 아주 천천히 당긴다
   eye.set(p.x, p.y + (asmr.eyeH ?? 1.6), p.z);
   if (asmr.fresh) camP.copy(eye); else camP.lerp(eye, 1 - Math.exp(-dt * 2.2));    // 장애물에 밀려도 화면은 매끄럽게
   const lx = lookP.x - camP.x, ly = lookP.y - camP.y, lz = lookP.z - camP.z;

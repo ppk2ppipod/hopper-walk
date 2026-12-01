@@ -263,25 +263,25 @@ import mpfb_fig
 SEAT = Y0 + 0.68
 HAIRD = mat('hairD', '#2b211b', vary=0.05); SHOE = mat('shoe', '#17130f', vary=0.0)
 SHIRT = mat('shirt', '#b9b7ad', vary=0.03)
-def fm(cloth, skin, hair, lip, legs=None, collar=None):
-    d = dict(cloth=cloth, legs=legs or cloth, skin=skin, hair=hair, lip=lip, eye=FACE['eye'], shoe=SHOE)
-    if collar: d['collar'] = collar
-    return d
-def fedora(name, info, m):
+def fm(cloth, skin, hair, lip, legs=None): return dict(cloth=cloth, legs=legs or cloth, skin=skin, hair=hair, lip=lip, eye=FACE['eye'], shoe=SHOE)
+def fedora(name, f, m):
     parts = [cyl(name + '_hatc', 0, 0, 0.0, 0.125, 0.104, m, 'fig', r2=0.092), cyl(name + '_hatb', 0, 0, -0.012, 0.004, 0.185, m, 'fig'), cyl(name + '_hatr', 0, 0, 0.0, 0.03, 0.107, HAIRD, 'fig')]
-    mpfb_fig.hat_on(parts, info, drop=-0.055)
-_, _, i1 = mpfb_fig.human('man', (-1.72, 0.85), math.pi, 'hunch', fm(M['suit'], M['skin'], HAIRD, FACE['lip'], collar=SHIRT), dict(age=0.6, weight=0.55), seat=SEAT, cloth_push=0.02)
-fedora('man', i1, M['hat'])
-_, _, i2 = mpfb_fig.human('gent', (-0.72, 5.25), math.radians(14), 'sit', fm(M['suit2'], M['skin'], HAIRD, FACE['lip'], collar=SHIRT), dict(age=0.58, weight=0.5), seat=SEAT, cloth_push=0.02)
-fedora('gent', i2, M['hat'])
-for nm, inf, cm in (('man', i1, SHIRT), ('gent', i2, SHIRT)):                 # 셔츠 깃: 목과 옷의 경계를 덮는 흰 띠
-    mpfb_fig.band_on([cyl(nm + '_collar', 0, 0, -0.012, 0.040, 0.071, cm, 'fig', r2=0.062)], inf['neck'], inf['neckdir'])
-_, _, i3 = mpfb_fig.human('lady', (0.17, 5.25), math.radians(-6), 'lady', fm(M['red'], M['skinW'], M['hairR'], FACE['lipW']), dict(gender=0.0, age=0.42, weight=0.42, cupsize=0.45), seat=SEAT, sleeves='short', cloth_push=0.016, hair_push=0.028)
+    mpfb_fig.place(parts, f['crown'] + f['up'] * -0.055, f['up']); mpfb_fig.attach(f, parts, 'head')
+def collar(name, f, m):                                     # 셔츠 깃: 목과 옷의 경계를 덮는 띠
+    parts = [cyl(name + '_collar', 0, 0, -0.012, 0.040, 0.071, m, 'fig', r2=0.062)]
+    mpfb_fig.place(parts, f['neck'], f['neckdir']); mpfb_fig.attach(f, parts, 'neck01')
+f1 = mpfb_fig.human('man', (-1.72, 0.85), math.pi, 'hunch', fm(M['suit'], M['skin'], HAIRD, FACE['lip']), dict(age=0.6, weight=0.55), seat=SEAT, cloth_push=0.02, collar=True)
+fedora('man', f1, M['hat']); collar('man', f1, SHIRT)
+f2 = mpfb_fig.human('gent', (-0.72, 5.25), math.radians(14), 'sit', fm(M['suit2'], M['skin'], HAIRD, FACE['lip']), dict(age=0.58, weight=0.5), seat=SEAT, cloth_push=0.02, collar=True)
+fedora('gent', f2, M['hat']); collar('gent', f2, SHIRT)
+f3 = mpfb_fig.human('lady', (0.17, 5.25), math.radians(-6), 'lady', fm(M['red'], M['skinW'], M['hairR'], FACE['lipW']), dict(gender=0.0, age=0.42, weight=0.42, cupsize=0.45), seat=SEAT, sleeves='short', cloth_push=0.016, hair_push=0.028)
+hb = []
 for k, (du, db, r) in enumerate([(-0.15, 0.035, 0.092), (-0.25, 0.045, 0.085)]):      # 어깨까지 내려오는 뒷머리
-    c = i3['scalp'] + i3['up'] * du - i3['front'] * db; ball('lady_hairL%d' % k, c.x, c.y, c.z, r, M['hairR'], 'fig', 1.1, 0.75, 1.15)
-_, _, i4 = mpfb_fig.human('cook', (1.51, 3.05), math.radians(-75), 'bend', fm(M['white'], M['skin'], M['hairB'], FACE['lip'], collar=M['white']), dict(age=0.8, weight=0.45), floor=Y0, cloth_push=0.022)
-mpfb_fig.band_on([cyl('cook_collar', 0, 0, -0.012, 0.036, 0.072, M['white'], 'fig', r2=0.063)], i4['neck'], i4['neckdir'])
-mpfb_fig.hat_on([cyl('cook_cap', 0, 0, 0.0, 0.11, 0.098, M['white'], 'fig', r2=0.104)], i4, drop=-0.05)
+    c = f3['scalp'] + f3['up'] * du - f3['front'] * db; hb.append(ball('lady_hairL%d' % k, c.x, c.y, c.z, r, M['hairR'], 'fig', 1.1, 0.75, 1.15))
+mpfb_fig.attach(f3, hb, 'head')
+f4 = mpfb_fig.human('cook', (1.51, 3.05), math.radians(-75), 'bend', fm(M['white'], M['skin'], M['hairB'], FACE['lip']), dict(age=0.8, weight=0.45), floor=Y0, cloth_push=0.022, collar=True)
+collar('cook', f4, M['white'])
+cap = [cyl('cook_cap', 0, 0, 0.0, 0.11, 0.098, M['white'], 'fig', r2=0.104)]; mpfb_fig.place(cap, f4['crown'] + f4['up'] * -0.05, f4['up']); mpfb_fig.attach(f4, cap, 'head')
 
 # 유리 (굽지 않는다 — 앱에서 따로 그린다)
 GL = bpy.data.materials.new('glass'); GL.use_nodes = True
@@ -343,7 +343,7 @@ if MODE in ('preview', 'face'):
 if MODE == 'bake':
     for o in scene.objects:
         if o.get('grp') == 'glass': o.hide_render = True
-    SIZES = dict(ground=2048, shell=2048, interior=2048, props=2048, far=2048, fig=2048, face=2048)
+    SIZES = dict(ground=2048, shell=2048, interior=2048, props=2048, far=2048, fig=2048)
     baked = []
     for grp, size in SIZES.items():
         objs = [o for o in scene.objects if o.type == 'MESH' and o.get('grp') == grp]
@@ -365,6 +365,36 @@ if MODE == 'bake':
         bpy.ops.object.bake(type='COMBINED', margin=10, use_clear=True)
         path = os.path.join(ROOT, '_local', 'test', 'bake_%s.png' % grp); img.filepath_raw = path; img.file_format = 'PNG'; img.save()
         baked.append((ob, img)); print('BAKED', grp, len(ob.data.polygons), 'faces')
+    # 인물: 뼈대를 살린 채로 굽는다. 인물마다 그림판의 1/4씩 (몸과 얼굴은 서로 다른 그림판)
+    figs = [o for o in scene.objects if o.type == 'MESH' and o.get('grp') == 'figs']
+    if figs:
+        imgB = bpy.data.images.new('nh_figs', 2048, 2048, alpha=False); imgF = bpy.data.images.new('nh_faces', 2048, 2048, alpha=False)
+        for k, ob in enumerate(figs):
+            isF = [bool(sl.material.get('atlas') == 'face') for sl in ob.material_slots]
+            for want in (False, True):
+                bpy.ops.object.select_all(action='DESELECT'); ob.select_set(True); bpy.context.view_layer.objects.active = ob
+                for p in ob.data.polygons: p.select = (isF[p.material_index] == want)
+                bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.uv.smart_project(angle_limit=math.radians(66), island_margin=0.006); bpy.ops.object.mode_set(mode='OBJECT')
+            uv = ob.data.uv_layers.active.data; ox, oy = (k % 2) * 0.5 + 0.005, (k // 2) * 0.5 + 0.005
+            for d in uv: d.uv = (ox + d.uv[0] * 0.49, oy + d.uv[1] * 0.49)
+        for k, ob in enumerate(figs):
+            for sl in ob.material_slots:
+                nt = sl.material.node_tree; n = nt.nodes.get('BAKE') or nt.nodes.new('ShaderNodeTexImage'); n.name = 'BAKE'
+                n.image = imgF if sl.material.get('atlas') == 'face' else imgB
+                for x in nt.nodes: x.select = False
+                n.select = True; nt.nodes.active = n
+            bpy.ops.object.select_all(action='DESELECT'); ob.select_set(True); bpy.context.view_layer.objects.active = ob
+            bpy.ops.object.bake(type='COMBINED', margin=6, use_clear=False); print('BAKED', ob.name, len(ob.data.polygons), 'faces')
+        mB = bpy.data.materials.new('nh_figs_m'); mF = bpy.data.materials.new('nh_faces_m')
+        for m, img in ((mB, imgB), (mF, imgF)):
+            m.use_nodes = True; nt = m.node_tree; b = nt.nodes.get('Principled BSDF'); it = nt.nodes.new('ShaderNodeTexImage'); it.image = img; nt.links.new(it.outputs['Color'], b.inputs['Base Color'])
+            path = os.path.join(ROOT, '_local', 'test', 'bake_%s.png' % img.name); img.filepath_raw = path; img.file_format = 'PNG'; img.save()
+        for ob in figs:
+            isF = [bool(sl.material.get('atlas') == 'face') for sl in ob.material_slots]
+            idx = [1 if isF[p.material_index] else 0 for p in ob.data.polygons]
+            ob.data.materials.clear(); ob.data.materials.append(mB); ob.data.materials.append(mF)
+            for p, i in zip(ob.data.polygons, idx): p.material_index = i
+            ob.name = 'nhf_' + ob.name
     # 구운 그림을 그대로 보여 주는 재질로 바꾼다
     for ob, img in baked:
         m = bpy.data.materials.new(ob.name + '_m'); m.use_nodes = True; nt = m.node_tree; b = nt.nodes.get('Principled BSDF')
@@ -375,7 +405,7 @@ if MODE == 'bake':
         if o.get('grp') == 'glass': o.hide_render = False; o.name = 'nh_glass'
     bpy.ops.object.select_all(action='DESELECT')
     for o in scene.objects:
-        if o.type == 'MESH': o.select_set(True)
+        if o.type in ('MESH', 'ARMATURE'): o.select_set(True)
     out = os.path.join(ROOT, 'assets', 'nighthawks.glb')
-    bpy.ops.export_scene.gltf(filepath=out, export_format='GLB', use_selection=True, export_apply=True, export_image_format='JPEG', export_jpeg_quality=88)
+    bpy.ops.export_scene.gltf(filepath=out, export_format='GLB', use_selection=True, export_apply=True, export_image_format='JPEG', export_jpeg_quality=88, export_rest_position_armature=False, export_animations=False, export_skins=True)
     print('EXPORT_OK', out, os.path.getsize(out))
