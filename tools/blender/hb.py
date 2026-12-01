@@ -135,6 +135,55 @@ def long_hair(name, f, m, parts=((-0.15, 0.035, 0.092), (-0.25, 0.045, 0.085))):
 def bun(name, f, m):                                         # 올린 머리
     c = f['scalp'] - f['front'] * 0.07 + f['up'] * 0.0; mpfb_fig.attach(f, [ball(name + '_bun', c.x, c.y, c.z, 0.06, m, 'fig', 1.1, 1.0, 0.9)], 'head')
 
+# ---------------------------------------------------------------- 앱 좌표로 적기 (x, 높이, z — 앱의 z는 Blender의 -y)
+def B(name, x0, x1, ylo, yhi, z0, z1, m, grp, **kw): return box(name, x0, x1, -z1, -z0, ylo, yhi, m, grp, **kw)
+def CY(name, x, ybase, z, r, h, m, grp, **kw): return cyl(name, x, -z, ybase, ybase + h, r, m, grp, **kw)
+def BL(name, x, y, z, r, m, grp, sx=1, sy=1, sz=1): return ball(name, x, -z, y, r, m, grp, sx, sz, sy)
+def wins(name, axis, face, x0, x1, ybase, n, w, h, pane, trim, grp='far', lit=None, depth=0.06):
+    """벽면에 창을 n개 고르게 낸다. axis 'x': z=face 인 면을 따라 x0~x1, axis 'z': x=face 인 면을 따라 z0~z1. lit(i) → 재질 또는 None"""
+    step = (x1 - x0) / n
+    for i in range(n):
+        c = x0 + step * (i + 0.5); m = (lit(i) if lit else None) or pane
+        if axis == 'x':
+            B(f'{name}{i}', c - w / 2, c + w / 2, ybase, ybase + h, face, face + depth, m, grp); B(f'{name}s{i}', c - w / 2 - 0.12, c + w / 2 + 0.12, ybase - 0.14, ybase, face, face + depth * 2, trim, grp)
+        else:
+            B(f'{name}{i}', face, face + depth, ybase, ybase + h, c - w / 2, c + w / 2, m, grp); B(f'{name}s{i}', face, face + depth * 2, ybase - 0.14, ybase, c - w / 2 - 0.12, c + w / 2 + 0.12, trim, grp)
+
+def Q(name, pts, m, grp, thick=0.0):
+    """앱 좌표의 점들(x, 높이, z)로 면 하나를 만든다 (지붕·차양 같은 비스듬한 면)."""
+    bm = bmesh.new(); vs = [bm.verts.new((p[0], -p[2], p[1])) for p in pts]; bm.faces.new(vs)
+    me = bpy.data.meshes.new(name); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new(name, me); col.objects.link(o)
+    if thick > 0:
+        sd = o.modifiers.new('sol', 'SOLIDIFY'); sd.thickness = thick; sd.offset = 0.0
+    return finish(o, m, grp)
+def TREE(name, x, z, r, h, m, trunk=None, grp='far', kind='round'):
+    """어두운 덩어리로 본 나무. kind 'round'(활엽수) | 'cone'(침엽수)"""
+    if trunk: cyl(name + 't', x, -z, 0, h * 0.45, r * 0.09, trunk, grp, seg=8)
+    if kind == 'cone': return cyl(name + 'c', x, -z, h * 0.2, h, r, m, grp, seg=10, r2=0.02)
+    ball(name + 'a', x, -z, h * 0.62, r, m, grp, 1, 1, 1.15); return ball(name + 'b', x + r * 0.35, -z + r * 0.2, h * 0.5, r * 0.75, m, grp, 1, 1, 1.0)
+def gable(name, x0, x1, z0, z1, ybase, rise, m_roofA, m_roofB, m_wall, grp='shell', over=0.4, ridge='x'):
+    """맞배지붕. ridge 'x': 용마루가 x방향 (박공이 x0·x1 쪽), 'z': 용마루가 z방향"""
+    if ridge == 'x':
+        zc = (z0 + z1) / 2
+        Q(name + 'A', [(x0 - over, ybase, z1 + over), (x1 + over, ybase, z1 + over), (x1 + over, ybase + rise, zc), (x0 - over, ybase + rise, zc)], m_roofA, grp, 0.08)
+        Q(name + 'B', [(x0 - over, ybase, z0 - over), (x1 + over, ybase, z0 - over), (x1 + over, ybase + rise, zc), (x0 - over, ybase + rise, zc)], m_roofB, grp, 0.08)
+        for i, x in enumerate((x0, x1)): Q(name + f'G{i}', [(x, ybase, z0), (x, ybase, z1), (x, ybase + rise * 0.94, zc)], m_wall, grp)
+    else:
+        xc = (x0 + x1) / 2
+        Q(name + 'A', [(x1 + over, ybase, z0 - over), (x1 + over, ybase, z1 + over), (xc, ybase + rise, z1 + over), (xc, ybase + rise, z0 - over)], m_roofA, grp, 0.08)
+        Q(name + 'B', [(x0 - over, ybase, z0 - over), (x0 - over, ybase, z1 + over), (xc, ybase + rise, z1 + over), (xc, ybase + rise, z0 - over)], m_roofB, grp, 0.08)
+        for i, z in enumerate((z0, z1)): Q(name + f'G{i}', [(x0, ybase, z), (x1, ybase, z), (xc, ybase + rise * 0.94, z)], m_wall, grp)
+
+def chair(name, x, z, deg, m, grp='props', seat=0.45, back=0.95):
+    """앱 좌표 (x, z)에 의자를 놓는다. deg=0 이면 앉은 사람이 +z(보는 사람 쪽)를 본다."""
+    y = -z
+    o = [box(name + 's', x - 0.21, x + 0.21, y - 0.21, y + 0.21, seat - 0.02, seat + 0.02, m, grp, bevel=0.01)]
+    for sx in (-1, 1):
+        o.append(box(name + f'lf{sx}', x + sx * 0.19 - 0.02, x + sx * 0.19 + 0.02, y - 0.21, y - 0.17, 0, seat - 0.02, m, grp))
+        o.append(box(name + f'lb{sx}', x + sx * 0.19 - 0.02, x + sx * 0.19 + 0.02, y + 0.17, y + 0.21, 0, back, m, grp))
+    o.append(box(name + 'b1', x - 0.21, x + 0.21, y + 0.18, y + 0.21, back - 0.15, back, m, grp, bevel=0.008)); o.append(box(name + 'b2', x - 0.19, x + 0.19, y + 0.185, y + 0.205, back - 0.35, back - 0.28, m, grp))
+    rot_z(o, (x, y), deg)
+
 # ---------------------------------------------------------------- 조명과 하늘
 def area(name, x, y, z, sx, sy, watts, color=(1.0, 0.95, 0.70), rot=None):
     L = bpy.data.lights.new(name, 'AREA'); L.shape = 'RECTANGLE'; L.size = sx; L.size_y = sy; L.energy = watts; L.color = color

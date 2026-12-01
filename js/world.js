@@ -48,7 +48,10 @@ function moveFig(f, kind, ph, t) {
   else if (kind === 'read') { const p = pulse(t, 25, 3, 7 + ph); nod += 0.03 * Math.sin(t * 0.3 + ph) - 0.12 * p; turn += 0.2 * p * Math.sin(ph * 5);   // 읽다가 가끔 고개를 든다
     f.set('lowerarm01L', [[f.side, 0.03 * Math.sin(t * 0.45 + ph)]]); f.set('lowerarm01R', [[f.side, 0.03 * Math.sin(t * 0.38 + ph + 1)]]); }
   else if (kind === 'stand') { const sw = Math.sin(t * 0.33 + ph); f.set('spine05', [[f.front, 0.012 * sw]]); f.set('spine03', [[f.front, -0.008 * sw]]); const p = pulse(t, 29, 5, 11 + ph); turn += 0.3 * p * Math.sin(ph * 3); }
-  else if (kind === 'walk') { const sw = Math.sin(t * 0.9 + ph); f.set('upperarm01L', [[f.side, 0.05 * sw]]); f.set('upperarm01R', [[f.side, -0.05 * sw]]); f.set('spine05', [[f.front, 0.01 * sw]]); }
+  else if (kind === 'walk') { const w = (f.gait ?? 0.55) * 4.4 * t, sw = Math.sin(w), cw = Math.cos(w);          // 걷는 사람: 다리와 팔을 번갈아 내민다
+    f.set('upperleg01L', [[f.side, -0.36 * sw]]); f.set('upperleg01R', [[f.side, 0.36 * sw]]);
+    f.set('lowerleg01L', [[f.side, 0.5 * Math.max(0, cw)]]); f.set('lowerleg01R', [[f.side, 0.5 * Math.max(0, -cw)]]);
+    f.set('upperarm01L', [[f.side, 0.26 * sw]]); f.set('upperarm01R', [[f.side, -0.26 * sw]]); f.set('spine05', [[f.front, 0.012 * sw]]); turn *= 0.4; }
   f.set('head', [[_UP, turn], [f.side, nod], [f.front, tilt]]);
 }
 function baked(k, url, o = {}) {
@@ -69,7 +72,14 @@ function baked(k, url, o = {}) {
       me.castShadow = me.receiveShadow = false;
     });
     g.scene.updateWorldMatrix(true, true);
-    (o.figs || []).forEach(([name, deg, kind], i) => { const f = rigOf(g.scene, name, deg * Math.PI / 180); if (f) figs.push({ f, kind: kind || 'idle', ph: 0.3 + i * 1.7 }); });
+    (o.figs || []).forEach(([name, deg, kind], i) => { const f = rigOf(g.scene, name, deg * Math.PI / 180); if (f) figs.push({ f, name, kind: kind || 'idle', ph: 0.3 + i * 1.7 }); });
+    // 걷는 사람: 두 점 사이를 천천히 오간다 (끝에서 잠시 멈췄다 돌아선다)
+    for (const [name, [[ax, az], [bx, bz]], speed = 0.55, pause = 3] of (o.walkers || [])) {
+      const root = g.scene.getObjectByName(name + '_rig'), fg = figs.find(x => x.name === name); if (!root || !fg) continue;
+      fg.f.gait = speed; const dx = bx - ax, dz = bz - az, L = Math.hypot(dx, dz), T = L / speed, cyc = 2 * (T + pause);
+      k.anim((dt, t) => { const u = t % cyc, back = u >= T + pause, v = back ? u - T - pause : u, s = Math.min(1, v / T), q = back ? 1 - s : s;
+        root.position.x = ax + dx * q; root.position.z = az + dz * q; root.rotation.set(0, Math.atan2(back ? -dx : dx, back ? -dz : dz), 0); fg.kind = v < T ? 'walk' : 'stand'; });
+    }
     g.scene.position.set(k.o.x, 0, k.o.z); k.g.add(g.scene);
     if (o.onLoad) o.onLoad(g.scene);
   });
@@ -297,45 +307,19 @@ export function buildWorld(scene, opt = {}) {
   // ============ 3. 뉴욕의 영화관 ============
   set(3, k => {
     ground(k, M.dark);
-    room(k, -10, 4.4, -15, 5, 0, 7, { floor: lit('#3a1c1c'), ceil: lit('#2a1a18'), back: lit('#24181a'), left: lit('#2c1c1c'), right: lit('#7a3a20'), front: lit('#2a1a1a') });
-    // 스크린: 어둠 속에서 홀로 밝은 흑백 화면
-    k.b(lum('#c9cac2'), -9.2, -2, 2.2, 6.2, -14.98, -14.9); k.b(lum('#8a8c86'), -9.2, -5.5, 2.2, 3.8, -14.9, -14.88); k.b(lum('#e6e6de'), -4.6, -2.6, 3.6, 5.6, -14.9, -14.88);
-    k.b(lit('#5a1c1c'), -9.8, -9.2, 0, 6.6, -14.9, -14.4); k.b(lit('#5a1c1c'), -2, -1.4, 0, 6.6, -14.9, -14.4); k.b(lit('#6a4a22'), -9.8, -1.4, 6.2, 6.7, -14.9, -14.4);
-    for (let z = -11.4; z <= -1.2; z += 1.15) for (let x = -9.2; x < -2.2; x += 0.78) { k.b(lit('#5c1f1f'), x, x + 0.66, 0, 1.05, z - 0.1, z); k.b(lit('#4a1818'), x, x + 0.66, 0.42, 0.5, z, z + 0.5); }
-    k.col(-9.3, -2.1, -11.6, -0.6, 1.1);
-    k.seat('ny0', -5.3 + 0.33, -6.8 + 0.25, Math.PI, 0.5); k.seat('ny1', -7.6 + 0.3, -3.35 + 0.25, Math.PI, 0.5);
-    // 객석과 복도를 가르는 기둥과 벽, 붉은 커튼, 벽등 아래의 안내원 자리
-    k.solid(lit('#6a4c26'), -1.35, -0.75, 0, 7, -4.2, -3.6); k.b(lit('#7e5c2e'), -1.45, -0.65, 0, 0.5, -4.3, -3.5); k.b(lit('#7e5c2e'), -1.45, -0.65, 5.8, 7, -4.3, -3.5);
-    k.solid(lit('#3a2020'), -1.4, -0.7, 0, 7, -15, -4.2);
-    for (let i = 0; i < 5; i++) k.b(lit(i % 2 ? '#8a2a22' : '#9c3228'), 2.2 + i * 0.44, 2.66 + i * 0.44, 0, 4.4, -5.1, -4.9);
-    k.b(lit('#b8843a'), 2.1, 4.4, 4.4, 4.8, -5.2, -4.8); k.b(lit('#6e4424'), -0.8, 2.1, 0, 7, -5.2, -5); k.q(lit('#9a5e2c'), [0.6, 0, -4.98], [2.1, 0, -4.98], [2.1, 4.6, -4.98], [1.2, 3.6, -4.98]); k.col(-0.8, 4.4, -5.2, -4.9, 7);
-    for (let i = 0; i < 4; i++) k.b(lit('#5a2a20'), 2.2, 4.4, i * 0.2, i * 0.2 + 0.2, -5.9 - i * 0.3, -5.6 - i * 0.3);
-    k.b(lit('#6a3a22'), 4.3, 4.4, 2.3, 2.5, -2.4, -1.4); for (const z of [-2.25, -1.9, -1.55]) { k.b(lit('#3a2418'), 4.2, 4.3, 2.5, 2.9, z - 0.02, z + 0.02); ball(k, glow('#ffe9a8'), 4.18, 3.05, z, 0.14, 1, 1.1, 1); }
-    k.b(lit('#5a2020'), -0.8, 4.4, 0, 0.02, -4.9, 5); k.b(lit('#7a5a2a'), -0.8, 4.4, 0.02, 0.03, -0.3, -0.1);
-    k.light(3.4, 3.0, -1.9, '#ffc070', 22, 9); k.light(-5.6, 4.2, -12, '#c8d0d8', 16, 16);
+    k.col(-9.3, -2.1, -11.6, -0.6, 1.1); k.col(-1.4, -0.7, -15, -3.6, 7); k.col(-0.8, 4.4, -5.2, -4.9, 7);
+    k.col(-10.3, -10, -15, 5, 7); k.col(4.4, 4.7, -15, 5, 7); k.col(-10, 4.4, 5, 5.3, 7); k.col(-10, 4.4, -15.3, -15, 7);
+    // 화면의 빛이 아주 천천히 일렁인다 (영화가 돌아가는 중)
+    let scr = null;
+    baked(k, 'assets/nymovie.glb?v=1', { figs: [['usher', -52, 'stand'], ['aud1', 180, 'idle'], ['aud2', 180, 'idle']], flicker: 0.02,
+      onLoad: sc => { scr = sc.getObjectByName('nh_interior'); } });
   });
 
   // ============ 4. 드러그 스토어 ============
   set(4, k => {
-    NIGHT(k); k.b(M.walkN, -30, 9.6, 0, 0.14, -14, 2.6); k.b(M.walkN, 7, 9.6, 0, 0.14, -40, -14);
-    const d = M.greenN, y0 = 0.14;
-    k.b(d, -9, 7, 4.1, 13, -13, -2); k.b(M.stoneN, -9.3, 7.3, 12.5, 13, -13.3, -1.7); wins(k, 'x', -2, 1, -8.5, 6.5, 5.4, 5, 1.2, 2, { m: M.winN, trim: M.stoneN }); wins(k, 'x', -2, 1, -8.5, 6.5, 8.9, 5, 1.2, 2, { m: M.winN, trim: M.stoneN });
-    wins(k, 'z', 7, 1, -12.5, -2.5, 5.4, 4, 1.2, 2, { m: M.winN, trim: M.stoneN, pick: i => i === 1 ? lit('#b9a05a') : null });
-    // 불 켜진 진열창: 붉고 푸른 약병과 드리운 천
-    k.b(M.green, -9, 3, y0, 0.8, -2.2, -2); k.b(M.greenD, -9, -8.6, y0, 4.1, -2.2, -2); k.b(M.greenD, 2.6, 3, y0, 4.1, -2.2, -2); k.b(M.greenD, -9, 3, 3.0, 3.1, -2.2, -2);
-    k.b(lit('#f3eab4'), -8.6, 2.6, 0.8, 3.0, -3.5, -3.4); k.b(lit('#e8dca0'), -8.6, 2.6, 0.8, 0.86, -3.4, -2.2); k.b(lit('#f6f0c8'), -8.6, 2.6, 2.96, 3.0, -3.4, -2.2);
-    for (let i = 0; i < 7; i++) k.b(lit(['#b83a2a', '#f0ece0', '#3a5a9a'][i % 3]), -8.4 + i * 1.6, -7.2 + i * 1.6, 2.2, 2.96, -2.5, -2.46);
-    for (const [x, c, rr] of [[-6.8, '#c83a2a', 0.3], [-5.2, '#3a62a8', 0.3], [-2.2, '#c83a2a', 0.26], [0.4, '#3a62a8', 0.34], [1.6, '#d8a030', 0.2]]) { ball(k, lit(c), x, 1.25, -2.8, rr, 1, 1.15, 1); cyl(k, lit(c), x, 1.5, -2.8, 0.07, 0.3, 8); }
-    for (const x of [-7.8, -4, -3.2, -0.8]) k.b(lit('#e8e0c0'), x, x + 0.5, 0.86, 1.3 + (x % 2 ? 0.2 : 0), -3.2, -2.9);
-    // 글자가 적힌 밝은 간판 띠
-    k.b(lit('#f1e8b0'), -9, 3, 3.1, 4.1, -2.06, -2); for (let i = 0; i < 17; i++) if (i !== 7 && i !== 8) k.b(lit('#2a3a34'), -8.5 + i * 0.66, -8.06 + i * 0.66, 3.36, 3.86, -2, -1.97);
-    // 모퉁이의 들어간 출입구와 가는 쇠기둥
-    k.b(lit('#cfc68a'), 3, 7, y0, 4.1, -4.4, -4.3); k.b(lit('#7a8a70'), 3, 7, y0, y0 + 0.02, -4.3, -2); k.b(lit('#5a3a24'), 4.2, 5.8, y0, 2.6, -4.3, -4.22); k.b(lit('#f3eab4'), 4.5, 5.5, 1.0, 2.3, -4.22, -4.18);
-    k.b(lit('#d8cf96'), 3, 7, 4.04, 4.1, -4.3, -2); cyl(k, M.greenD, 6.8, y0, -2.2, 0.07, 3.96, 8);
-    k.col(-9, 3, -13, -2, 13); k.col(3, 7, -13, -4.3, 13); k.col(6.7, 6.9, -2.3, -2.1, 4);
-    k.light(-3, 2.4, 0.6, '#fff0b8', 34, 15); k.light(5, 3.2, -2.6, '#fff0b8', 14, 9);
-    block(k, -40, -11, -14, -2, 11, M.brickN, 'z+', { win: M.winN, trim: M.stoneN, corn: M.stoneN }); block(k, 16, 44, -30, -4, 14, M.greenN, 'x- z+', { win: M.winN, trim: M.stoneN, corn: M.stoneN });
-    lamp(k, 8.6, 1.4, 4.4, false);
+    NIGHT(k);
+    k.col(-9, 3, -13, -2, 13); k.col(3, 7, -13, -4.3, 13); k.col(6.7, 6.9, -2.3, -2.1, 4); k.col(-40, -11, -14, -2, 11); k.col(16, 44, -30, -4, 14);
+    baked(k, 'assets/drugstore.glb?v=1', { flicker: 0.012 });
   });
 
   // ============ 5. 뉴욕의 사무실 ============
@@ -343,60 +327,31 @@ export function buildWorld(scene, opt = {}) {
   // 오른쪽 벽의 열린 창과 벽에 비친 네모난 가로등 빛, 왼쪽 아래의 타자기 책상, 초록 양탄자 위의 종이 한 장.
   set(5, k => {
     ground(k, M.dark);
-    const wall = lit('#d6d2b8');
-    room(k, -4.4, 4.4, -4, 4.6, 0, 4.4, { floor: lit('#3c6447'), ceil: lit('#cfcbb2'), back: wall, left: lit('#c8c4aa'), right: lit('#cdc9ae'), front: lit('#b8b49c') });
-    k.b(lit('#3a2c22'), -4.4, 4.4, 0, 0.16, -4, -3.95); k.b(lit('#3a2c22'), -4.4, -4.35, 0, 0.16, -4, 4.6); k.b(lit('#3a2c22'), 4.35, 4.4, 0, 0.16, -4, 4.6);
-    // 창으로 든 가로등 빛이 뒷벽에 만든 밝은 네모
-    k.q(lit('#f4f0d8'), [0.5, 0.75, -3.9], [3.5, 0.4, -3.9], [3.5, 2.9, -3.9], [0.5, 3.2, -3.9]);
-    // 오른쪽 벽의 창: 반쯤 올린 차양과 흔들리는 끈, 바깥은 밤
-    k.b(lum('#0e151c'), 4.36, 4.42, 0.95, 3.1, -2.4, -0.3); k.b(lit('#e2d8a6'), 4.3, 4.36, 2.3, 3.1, -2.4, -0.3); k.b(lit('#7a6a44'), 4.24, 4.42, 0.82, 0.95, -2.5, -0.2); k.b(lit('#7a6a44'), 4.3, 4.42, 0.95, 3.2, -2.5, -2.4); k.b(lit('#7a6a44'), 4.3, 4.42, 0.95, 3.2, -0.3, -0.2);
-    k.b(lit('#2a2620'), 4.3, 4.32, 1.55, 2.3, -1.37, -1.35); ball(k, lit('#2a2620'), 4.31, 1.5, -1.36, 0.045);
-    // 뒷벽 왼쪽의 짙은 초록 서류함: 서랍 하나가 열려 있다
-    k.solid(lit('#2f4a3a'), -2.5, -1.45, 0, 1.78, -3.95, -3.2); for (const y of [0.45, 0.89, 1.33]) k.b(lit('#22382c'), -2.46, -1.49, y - 0.02, y, -3.2, -3.18); for (const y of [0.22, 0.66, 1.56]) k.b(lit('#b8a058'), -2.08, -1.86, y, y + 0.05, -3.2, -3.16);
-    k.b(lit('#2f4a3a'), -2.46, -1.49, 0.91, 1.31, -3.2, -2.72); k.b(lit('#e8e4d0'), -2.4, -1.55, 1.2, 1.3, -3.15, -2.78);
-    // 가운데의 큰 책상: 초록 갓의 등, 서류, 전화기
-    k.solid(lit('#5e3620'), 0.3, 3.2, 0, 0.8, -2.35, -1.05); k.b(lit('#74462a'), 0.2, 3.3, 0.8, 0.87, -2.45, -0.95); k.b(lit('#3a2216'), 0.36, 3.14, 0.1, 0.72, -1.05, -1.02);
-    k.b(lit('#f0ecdc'), 1.0, 1.75, 0.87, 0.89, -1.9, -1.35); k.b(lit('#f0ecdc'), 2.0, 2.45, 0.87, 0.89, -1.5, -1.15); k.b(lit('#1c1a18'), 0.5, 0.85, 0.87, 0.99, -2.2, -1.9);
-    cyl(k, lit('#3a2c20'), 2.75, 0.87, -1.35, 0.025, 0.36, 6); ball(k, lit('#3a7a52'), 2.75, 1.3, -1.35, 0.2, 1.3, 0.55, 0.9); ball(k, glow('#f4f0b8'), 2.75, 1.22, -1.35, 0.1, 1.2, 0.3, 0.8);
-    chair(k, 1.75, -3.05, -0.25, lit('#3a2418'), 'of0');
-    // 앞쪽 왼편의 타자기 책상과 의자
-    k.solid(lit('#583420'), -2.6, -1.2, 0, 0.72, 0.5, 1.35); k.b(lit('#6a4028'), -2.66, -1.14, 0.72, 0.77, 0.44, 1.41); k.b(lit('#161616'), -2.15, -1.6, 0.77, 0.98, 0.7, 1.15); k.b(lit('#f0ecdc'), -2.08, -1.67, 0.98, 1.2, 0.76, 0.78);
-    chair(k, -1.85, 2.0, Math.PI + 0.2, lit('#4a2c1c'));
-    // 왼쪽 벽의 문, 기대어 둔 우산, 양탄자에 떨어진 종이
-    k.b(lit('#6a4426'), -4.38, -4.32, 0, 2.7, 0.2, 1.4); k.b(lit('#c4ccc0'), -4.32, -4.29, 1.2, 2.4, 0.4, 1.2); k.b(lit('#3a2c20'), -4.3, -4.26, 1.0, 1.08, 1.22, 1.3);
-    k.q(lit('#1c1c20'), [-4.2, 0, -1.2], [-4.12, 0, -1.2], [-4.3, 1.05, -1.5], [-4.34, 1.05, -1.5]);
-    k.q(lit('#f0ecdc'), [-0.5, 0.02, -0.5], [-0.05, 0.02, -0.3], [-0.2, 0.02, 0.05], [-0.65, 0.02, -0.15]);
-    k.light(0.6, 4.0, -0.9, '#fff0cc', 30, 13); k.light(2.75, 1.3, -1.15, '#e8f0b8', 3, 4);
+    k.col(-2.5, -1.45, -3.95, -3.2, 1.78); k.col(0.2, 3.3, -2.45, -0.95, 0.87); k.col(-2.66, -1.14, 0.44, 1.41, 0.77);
+    k.col(-4.4, 4.4, -4.3, -4, 4.4); k.col(-4.7, -4.4, -4, 4.6, 4.4); k.col(4.4, 4.7, -4, 4.6, 4.4); k.col(-4.4, 4.4, 4.6, 4.9, 4.4);
+    baked(k, 'assets/office.glb?v=1', { figs: [['woman', 100, 'stand'], ['boss', -10, 'read']], flicker: 0.006 });
   });
 
   // ============ 6. 호텔 방 ============
   set(6, k => {
     ground(k, M.dark);
-    room(k, -2.6, 2.6, -4, 3.4, 0, 3.4, { floor: lit('#5c7a5c'), ceil: lit('#e8e4cc'), back: lit('#d2d2a2'), left: lit('#f0ead0'), right: lit('#dcc462'), front: lit('#bdb890') });
-    k.b(lum('#0c1216'), 0.4, 1.9, 1.0, 2.9, -4.02, -3.96); k.b(lit('#e0c860'), 0.4, 1.9, 2.0, 2.9, -3.96, -3.93); k.b(lit('#f2eed8'), 0.28, 2.02, 0.88, 1.0, -4.02, -3.86); k.b(lit('#2a2420'), 1.13, 1.17, 1.6, 2.0, -3.93, -3.9);
-    // 침대: 흰 시트의 큰 덩어리, 짙은 머리판
-    k.b(lit('#f2efe4'), -2.5, -0.3, 0.3, 0.62, -3.5, 0.6); k.b(lit('#3a2c22'), -2.5, -0.3, 0, 0.3, -3.5, 0.6); k.b(lit('#3a241a'), -2.56, -0.24, 0, 1.25, -3.7, -3.5); k.b(lit('#3a241a'), -2.56, -0.24, 0, 0.8, 0.6, 0.7);
-    k.b(lit('#f8f6ee'), -2.3, -1.3, 0.62, 0.78, -3.4, -2.8); k.col(-2.5, -0.3, -3.6, 0.7, 0.66); k.seat('hr0', -0.52, -1.3, Math.PI / 2, 0.66);
-    chair(k, 1.75, 1.1, -2.2, lit('#2f5a44'), null, 0, true); k.b(lit('#b0483a'), 1.5, 2.0, 0.44, 0.52, 0.9, 1.3);
-    k.solid(lit('#4a2c1c'), 1.7, 2.5, 0, 1.15, -3.2, -1.8); k.b(lit('#5a3622'), 1.65, 2.55, 1.15, 1.2, -3.25, -1.75); k.b(lit('#1c1a18'), 1.95, 2.25, 1.2, 1.36, -2.7, -2.3);
-    k.solid(lit('#7a5630'), 0.1, 0.9, 0, 0.5, 0.5, 0.75); k.solid(lit('#5a4028'), 0.2, 0.75, 0, 0.36, 1.0, 1.3); k.b(lit('#1c1a18'), -0.1, 0.02, 0, 0.1, -0.5, -0.24); k.b(lit('#1c1a18'), 0.08, 0.2, 0, 0.1, -0.44, -0.18);
-    k.light(-0.2, 3.0, -0.8, '#fff6d8', 20, 10);
+    k.col(-2.5, -0.3, -3.6, 0.7, 0.66); k.col(1.7, 2.5, -3.2, -1.8, 1.15); k.col(1.4, 2.3, 0.6, 1.6, 0.6); k.col(0.1, 0.9, 0.5, 0.75, 0.5);
+    k.col(-2.6, 2.6, -4.3, -4, 3.4); k.col(-2.9, -2.6, -4, 3.4, 3.4); k.col(2.6, 2.9, -4, 3.4, 3.4); k.col(-2.6, 2.6, 3.4, 3.7, 3.4);
+    baked(k, 'assets/hotelroom.glb?v=1', { figs: [['woman', 90, 'read']], flicker: 0.005 });
   });
 
   // ============ 7. 밤의 그림자 ============
   set(7, k => {
     NIGHT(k);
-    k.b(mat('#a8b0a0'), -30, 30, 0, 0.14, -4, 6); k.b(mat('#a8b0a0'), 2, 12, 0, 0.14, -40, -4);
-    // 모퉁이 가게: 큰 진열창과 차양
-    k.solid(M.greenN, 4, 30, 0, 12, -30, -4); k.b(M.stoneN, 3.7, 30.3, 11.5, 12, -30.3, -3.7);
-    k.b(M.winN, 6, 14, 0.8, 3.2, -4, -3.94); k.b(M.winN, 4, 3.94, 0.8, 3.2, -14, -6); k.b(mat('#3a4a44'), 6, 14, 3.2, 3.5, -4.02, -3.3);
-    k.q(mat('#4a5a52'), [5.6, 3.5, -4], [14.4, 3.5, -4], [14.4, 2.9, -2.6], [5.6, 2.9, -2.6]); wins(k, 'x', -4, 1, 5, 29, 5.4, 7, 1.2, 2, { m: M.winN, trim: M.stoneN }); wins(k, 'z', 4, -1, -28, -5, 5.4, 7, 1.2, 2, { m: M.winN, trim: M.stoneN });
-    hydrant(k, 2.6, -2.8, mat('#3a3a38'));
-    // 화면 밖 가로등이 던진 기둥의 긴 그림자
-    cyl(k, M.dark, 3.3, 0, -1.7, 0.1, 7, 8); k.col(3.2, 3.4, -1.8, -1.6, 7);
-    // 내려다보는 자리 (맞은편 건물 위층)
-    k.col(-9, -1, 13, 17, 9, { nocam: true }); k.b(M.greenN, -9, -1, 8.6, 9, 13, 17);
-    block(k, -40, -12, -30, -6, 10, M.brickN, 'z+ x+', { win: M.winN, trim: M.stoneN, corn: M.stoneN });
+    k.col(4, 30, -30, -4, 12); k.col(3.2, 3.4, -1.8, -1.6, 7); k.col(-40, -12, -30, -6, 10);
+    k.col(-9, -1, 13, 17, 9, { nocam: true });            // 내려다보는 자리 (맞은편 건물 위층)
+    // 걷는 사람을 따라다니는 긴 그림자: 화면 밖 오른쪽 가로등(17, 5.5, 2.4)의 반대쪽으로 눕는다
+    const sh = k.mesh(new THREE.CircleGeometry(0.5, 20), new THREE.MeshBasicMaterial({ color: 0x0c1210, transparent: true, opacity: 0.6, depthWrite: false }), 0, 0.16, 0); sh.rotation.x = -Math.PI / 2; sh.castShadow = false; sh.renderOrder = 1;
+    let walker = null;
+    baked(k, 'assets/nightshadows.glb?v=1', { figs: [['walker', 90, 'walk']], walkers: [['walker', [[-14, 1.2], [1.6, 0.6]], 0.5, 4]], flicker: 0,
+      onLoad: sc => { walker = sc.getObjectByName('walker_rig'); },
+      tick: () => { if (!walker) return; const wx = walker.position.x, wz = walker.position.z, dx = wx - 17, dz = wz - 2.4, d = Math.hypot(dx, dz), len = Math.min(9, 1.75 * d / (5.5 - 1.75));
+        sh.position.set(k.o.x + wx + dx / d * len / 2, 0.16, k.o.z + wz + dz / d * len / 2); sh.scale.set(len, 0.34, 1); sh.rotation.z = -Math.atan2(dz, dx); } });
   });
 
   // ============ 8. 밤의 기차 (철길의 노을) ============
