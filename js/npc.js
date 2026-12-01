@@ -24,10 +24,6 @@ export const NPC_DEFS = [
   // 14. 케이프 코드의 저녁
   // 15. 고가 열차의 밤
   // 17. 호텔 로비
-  P('앉아 있는 부인', { dress: '#a8322a', hat: 'bonnet', hatColor: '#2a3a5a', hair: '#c8c4b8', skin: '#eac8a8' }, seat('hl0'), ['차가 올 때가 됐는데…', '…']),
-  P('서 있는 노신사', { coat: '#2a2c34', coatLong: true, pants: '#2a2c34', shirt: '#c4bda6', hair: '#c8c4b8', skin: '#e2b490' }, stand(17, -3.7, -3.3, 1.0), ['…', '시계만 자꾸 보게 되는군.']),
-  P('책 읽는 여인', { dress: '#3a5a9a', hair: '#e0c070', skin: '#f2d0b4' }, seat('hl1'), ['…']),
-  P('접수대의 직원', { coat: '#2a2a2e', pants: '#2a2a2e', shirt: '#c4bda6', hair: '#3a2c22', skin: '#e2b490' }, stand(17, 3.4, -7.6, 0), ['방 열쇠는 여기 있습니다.']),
   // 18. 여름 저녁
   P('현관의 소녀', { dress: '#e8a0a0', hair: '#b8703a', skin: '#f0c8a8' }, stand(18, 2.2, -1.3, 1.4, 0.45), ['…', '더워서 잠이 안 와요.']),
   P('현관의 청년', { coat: '#c4bda6', pants: '#3a4a6a', shirt: '#c4bda6', hair: '#5a4028', skin: '#e2b490' }, stand(18, 3.3, -1.2, -1.5, 0.45), ['…그래서 말인데.', '…']),
