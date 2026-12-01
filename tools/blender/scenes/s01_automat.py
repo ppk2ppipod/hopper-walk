@@ -49,9 +49,9 @@ box('radT', -4.62, -3.28, 4.68, 4.92, 0.78, 0.82, M['rad'], 'props')
 box('door', 5.16, 5.2, -0.2, 1.2, 0, 2.5, M['door'], 'interior'); box('knob', 5.12, 5.16, 0.82, 0.9, 1.0, 1.08, M['brass'], 'props')
 
 # 여인: 초록 외투, 노란 종 모자, 털 깃
-f = human('lady', (0.2, 2.66), math.radians(6), 'cup', fm(M['coat'], SKINW, M['hairB'], FACE['lipW'], legs=M['stock']), dict(gender=0.0, age=0.4, weight=0.45), seat=0.47, cloth_push=0.028, skirt=True)
+f = human('lady', (0.2, 2.66), math.radians(6), 'teacup', fm(M['coat'], SKINW, M['hairB'], FACE['lipW'], legs=M['stock']), dict(gender=0.0, age=0.4, weight=0.45), seat=0.47, cloth_push=0.028, skirt=True)
 fur = [ball('lady_fur', 0, 0, 0.0, 1.0, M['fur'], 'fig', 0.115, 0.115, 0.05)]; mpfb_fig.place(fur, f['neck'] + f['neckdir'] * -0.005, f['neckdir']); mpfb_fig.attach(f, fur, 'neck01')
-cloche('lady', f, M['hatY'])
+cloche_low('lady', f, M['hatY'])           # 원작처럼 눈썹까지 푹 눌러써 이마와 머리칼이 거의 가려지고 눈가에 그늘이 진다
 
 world((0.012, 0.014, 0.016))
 finish_scene('automat', (0.5, -0.5, 1.42), (0.25, 2.7, 1.12), 40, close=((0.7, 0.6, 1.2), (0.2, 2.6, 1.05), 34))

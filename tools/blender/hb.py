@@ -122,6 +122,17 @@ def fedora(name, f, m, band=None):
 def cloche(name, f, m):                                      # 1920년대 여성의 종 모양 모자
     parts = [ball(name + '_clo', 0, 0, 0.0, 1.0, m, 'fig', 0.112, 0.122, 0.115), cyl(name + '_clob', 0, 0, -0.06, -0.035, 0.135, m, 'fig', r2=0.118)]
     mpfb_fig.place(parts, f['crown'] + f['up'] * -0.062 - f['front'] * 0.012, f['up']); mpfb_fig.attach(f, parts, 'head')
+def cloche_low(name, f, m, brow=0.10, r=0.114, flare=0.130):
+    """눈썹까지 푹 눌러쓴 클로슈: 머리에 꼭 맞는 종 모양 몸통을 눈썹 높이에서 자르고, 그 아래로 짧은 챙이 밖으로 벌어지며 내려와 눈가에 그늘을 드리운다.
+    brow: 정수리에서 챙 아래 끝까지(m)."""
+    c0 = brow - 0.032                                                   # 몸통 중심: 정수리에서 이만큼 아래
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=32, ring_count=18, radius=1.0, location=(0, 0, 0))
+    o = bpy.context.object; o.name = name + '_clo'; o.scale = (r, r * 1.06, r * 0.95); bpy.ops.object.transform_apply(scale=True)
+    bm = bmesh.new(); bm.from_mesh(o.data); bmesh.ops.delete(bm, geom=[v for v in bm.verts if v.co.z < -0.002], context='VERTS'); bm.to_mesh(o.data); bm.free()
+    finish(o, m, 'fig', True)
+    s = o.modifiers.new('sol', 'SOLIDIFY'); s.thickness = 0.006
+    brim = cyl(name + '_clob', 0, 0, -0.032, 0.0, flare, m, 'fig', seg=32, r2=r * 1.0)     # 위는 몸통에 붙고 아래로 벌어진다
+    parts = [o, brim]; mpfb_fig.place(parts, f['crown'] + f['up'] * -c0 - f['front'] * 0.006, f['up']); mpfb_fig.attach(f, parts, 'head')
 def cap(name, f, m, h=0.11):
     parts = [cyl(name + '_cap', 0, 0, 0.0, h, 0.098, m, 'fig', r2=0.104)]; mpfb_fig.place(parts, f['crown'] + f['up'] * -0.05, f['up']); mpfb_fig.attach(f, parts, 'head')
 def collar(name, f, m=None):                                 # 셔츠 깃: 목과 옷의 경계를 덮는 띠

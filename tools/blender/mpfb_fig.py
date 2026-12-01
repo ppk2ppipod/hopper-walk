@@ -43,6 +43,9 @@ POSES = {
     # 탁자 앞에 앉아 찻잔을 내려다보는 사람
     'cup': dict(spine=(2, 5, 8, 10, 12), neck=(14, 12, 10), head=12, thigh=(0.07, -1, -0.06), shin=(0.0, -0.10, -1),
                 armL=((0.24, -0.70, -0.68), (-0.20, -0.96, -0.04)), armR=((-0.22, -0.72, -0.66), (0.30, -0.94, -0.02))),
+    # 고개를 푹 숙이고 찻잔을 들여다보는 사람 (오토맷)
+    'teacup': dict(spine=(3, 7, 11, 14, 16), neck=(24, 22, 20), head=24, thigh=(0.07, -1, -0.06), shin=(0.0, -0.10, -1),
+                   armL=((0.24, -0.70, -0.68), (-0.20, -0.96, -0.04)), armR=((-0.22, -0.72, -0.66), (0.30, -0.94, -0.02))),
     # 의자에 기대앉아 두 손을 무릎에 둔 사람 (객석·열차·로비)
     'lap': dict(spine=(-4, -2, 2, 5, 7), neck=(8, 6, 4), head=4, thigh=(0.09, -1, -0.04), shin=(0.0, -0.12, -1),
                 armL=((0.14, -0.22, -0.96), (-0.16, -0.90, -0.40)), armR=((-0.14, -0.22, -0.96), (0.16, -0.90, -0.40))),
@@ -64,10 +67,13 @@ POSES = {
     # 카운터 아래로 몸을 숙인 점원
     'bend': dict(spine=(14, 24, 32, 38, 42), neck=(26, 12, 0), thigh=None, shin=None,
                  armL=((0.10, -0.42, -0.90), (-0.06, -0.62, -0.78)), armR=((-0.10, -0.42, -0.90), (0.06, -0.62, -0.78))),
+    # 카운터 안에서 몸을 앞으로 숙여 일하며, 고개는 들어 손님 쪽을 보는 점원 (밤을 지새우는 사람들)
+    'counter': dict(spine=(10, 18, 26, 32, 34), neck=(30, 22, 14), head=-4, thigh=None, shin=None,
+                    armL=((0.16, -0.40, -0.90), (-0.04, -0.70, -0.72)), armR=((-0.16, -0.40, -0.90), (0.04, -0.70, -0.72))),
 }
 
-def human(name, at, yaw, pose, mats, macro, seat=None, floor=0.0, sleeves='long', cloth_push=0.016, hair_push=0.006, collar=False, skirt=False):
-    """mats: dict(cloth, legs, skin, hair, lip, eye, shoe).  반환: dict(rig, obj, 머리 정보…)"""
+def human(name, at, yaw, pose, mats, macro, seat=None, floor=0.0, sleeves='long', cloth_push=0.016, hair_push=0.006, collar=False, skirt=False, look=0.0):
+    """mats: dict(cloth, legs, skin, hair, lip, eye, shoe).  look: 고개를 세로축 둘레로 돌리는 각(도, 위에서 보아 반시계가 +).  반환: dict(rig, obj, 머리 정보…)"""
     md = dict(gender=1.0, age=0.5, muscle=0.5, weight=0.5, proportions=0.5, height=0.5, cupsize=0.5, firmness=0.5,
               race=dict(asian=0.0, caucasian=1.0, african=0.0)); md.update(macro)
     base = HumanService.create_human(mask_helpers=False, scale=0.1, macro_detail_dict=md)
@@ -203,6 +209,9 @@ def human(name, at, yaw, pose, mats, macro, seat=None, floor=0.0, sleeves='long'
     pb = rig.pose.bones['head']; bpy.context.view_layer.update(); M = pb.matrix.copy()      # 고개: 목보다 조금 더 숙인다
     pb.matrix = Matrix.Translation(M.to_translation()) @ Matrix.Rotation(math.radians(P.get('head', 14)), 4, 'X') @ M.to_3x3().to_4x4()
     bpy.context.view_layer.update()
+    if look:                                                                                  # 고개를 옆으로 돌린다 (세로축 둘레)
+        M = pb.matrix.copy(); pb.matrix = Matrix.Translation(M.to_translation()) @ Matrix.Rotation(math.radians(look), 4, 'Z') @ M.to_3x3().to_4x4()
+        bpy.context.view_layer.update()
     pn = rig.pose.bones['neck01']; nhead = pn.head.copy(); ndir = (pn.tail - pn.head).normalized()
     hup = (pb.matrix.to_3x3() @ pb.bone.matrix_local.to_3x3().inverted() @ Vector((0, 0, 1))).normalized(); hjoint = pb.head.copy()
     hip = rig.pose.bones['spine05'].head.copy()

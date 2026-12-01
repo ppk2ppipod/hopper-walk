@@ -298,7 +298,7 @@ export function buildWorld(scene, opt = {}) {
   set(1, k => {
     ground(k, M.dark);
     k.col(-0.1, 0.5, -2.2, -1.6, 0.8); k.col(-5.4, 5.4, -5.3, -4.7, 3.7); k.col(-5.5, -5.2, -5, 3.6, 3.7); k.col(5.2, 5.5, -5, 3.6, 3.7); k.col(-5.4, 5.4, 3.6, 3.9, 3.7);
-    baked(k, 'assets/automat.glb?v=1', { figs: [['lady', 6, 'cup']], steam: [[0.34, 0.87, -2.02, 0.2, 0.09]], flicker: 0.006 });
+    baked(k, 'assets/automat.glb?v=2', { figs: [['lady', 6, 'cup']], steam: [[0.34, 0.87, -2.02, 0.2, 0.09]], flicker: 0.006 });
   });
 
   // ============ 2. 밤의 창문 ============
