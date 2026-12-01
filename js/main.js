@@ -146,7 +146,7 @@ async function init() {
     ui.scenes.appendChild(b);
   });
   applyScene(0);
-  window.__v = { player, state, npcs, cam, asmr, SCENES, goScene, setAsmr, W, renderer, rtOld, rt, post, skipPaint() { paintT = 1; post.mat.uniforms.uPaint.value = 1; }, bench() { const gl = renderer.getContext(), px = new Uint8Array(4), t0 = performance.now(); for (let i = 0; i < 8; i++) { renderer.setRenderTarget(rt); renderer.render(scene, camera); renderer.setRenderTarget(null); renderer.render(post.scene, post.cam); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); } return { ms: (performance.now() - t0) / 8, tris: renderer.info.render.triangles, size: [rt.width, rt.height] }; } };
+  window.__v = { player, state, npcs, cam, asmr, SCENES, goScene, setAsmr, W, renderer, rtOld, rt, post, skipPaint() { if (trans && trans.phase === 'out') applyScene(trans.next); trans = null; fadeV = 1; }, bench() { const gl = renderer.getContext(), px = new Uint8Array(4), t0 = performance.now(); for (let i = 0; i < 8; i++) { renderer.setRenderTarget(rt); renderer.render(scene, camera); renderer.setRenderTarget(null); renderer.render(post.scene, post.cam); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); } return { ms: (performance.now() - t0) / 8, tris: renderer.info.render.triangles, size: [rt.width, rt.height] }; } };
   resize();
   ui.startMsg.textContent = TV ? '곧 시작합니다 · 리모컨 확인(OK) 버튼을 누르면 소리가 켜집니다' : '곧 시작합니다 · 화면을 누르면 바로 들어갑니다';
   ui.start.classList.add('ready');
@@ -184,20 +184,23 @@ function applyScene(i) {
   const ls = W.setLights[i] || []; lampPool.forEach((l, k) => { const d = ls[k]; if (d) { l.position.set(d[0], d[1], d[2]); l.color.set(d[3]); l.intensity = d[4] * LAMP_K; l.distance = d[5] * 1.6; l.shadow.camera.far = d[5] * 1.6; } else l.intensity = 0; });   // 그림마다 다른 공기의 두께 (런던의 안개 등)
   if (asmr.on) tourStart();
 }
+// 그림 전환: 두 그림을 겹치지 않는다. 지금 그림이 눈을 감듯 천천히 어두워지고, 다음 그림이 눈을 뜨듯 밝아진다.
+// (겹쳐 넘기면 새 그림의 윤곽선이 먼저 떠 보여 몰입이 깨졌다)
+let trans = null, fadeV = 1;
+const FADE_OUT = 1.5, FADE_IN = 2.2;
 function goScene(i, quiet) {
-  if (state.fading) return;
+  if (state.fading || trans) return;
   i = (i + SCENES.length) % SCENES.length;
-  if (paintT < 0.35) return;                       // 방금 넘긴 그림이 어느 정도 칠해진 뒤에만
   keys.clear();
-  // 지금 화면을 한 장 떠 두고, 그 위에 새 그림을 붓질로 칠해 나간다
-  camera.updateMatrixWorld();
-  renderer.setRenderTarget(rtOld); renderer.render(scene, camera); renderer.setRenderTarget(null);
-  applyScene(i);
-  paintT = 0; post.mat.uniforms.uPaint.value = 0;
-  // 전환 방식은 매번 무작위 (직전과 같은 것은 피한다)
-  let pm; do { pm = (Math.random() * 5) | 0; } while (pm === lastPaintMode); lastPaintMode = pm;
-  post.mat.uniforms.uPaintMode.value = pm; post.mat.uniforms.uPaintSeed.value = Math.random() * 10;
-  ui.place.classList.remove('on'); setTimeout(() => showPlace(SCENES[i]), 1300);
+  trans = { phase: 'out', t: 0, next: i };
+  ui.place.classList.remove('on');
+}
+function updateTrans(dt) {
+  if (trans) {
+    if (trans.phase === 'out') { trans.t += dt / FADE_OUT; if (trans.t >= 1) { applyScene(trans.next); const sc = SCENES[trans.next]; setTimeout(() => showPlace(sc), 900); trans = { phase: 'in', t: 0 }; fadeV = 0; } else { const e = trans.t * trans.t * (3 - 2 * trans.t); fadeV = 1 - e; } }
+    else { trans.t += dt / FADE_IN; if (trans.t >= 1) { trans = null; fadeV = 1; } else { const e = trans.t * trans.t * (3 - 2 * trans.t); fadeV = e; } }
+  }
+  post.mat.uniforms.uFade.value = fadeV;
 }
 
 // ---------- 입력 ----------
@@ -683,7 +686,7 @@ function loop(tm) {
   sky.mesh.position.copy(camera.position);
   sky.mat.uniforms.uTime.value = now;
   post.mat.uniforms.uTime.value = now;
-  if (paintT < 1) { paintT = Math.min(1, paintT + dt / 3.2); post.mat.uniforms.uPaint.value = paintT; }
+  updateTrans(dt);
   { const e = paintT * paintT * (3 - 2 * paintT), u = post.mat.uniforms; for (let q = 0; q < 6; q++) gradeNow[q] = gradeFrom[q] + (gradeTo[q] - gradeFrom[q]) * e; u.uOil.value = gradeNow[0]; u.uSat.value = gradeNow[1]; u.uGain.value = gradeNow[2]; u.uLift.value.set(gradeNow[3], gradeNow[4], gradeNow[5]); }
   post.mat.uniforms.uNear.value = camera.near; post.mat.uniforms.uFar.value = camera.far;
   camera.updateMatrixWorld();
