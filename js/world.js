@@ -302,13 +302,15 @@ export function buildWorld(scene, opt = {}) {
   });
 
   // ============ 2. 밤의 창문 ============
+  // 원작: 고가 열차에서 스치듯 내려다본 건물 모퉁이. 좁고 긴 창 셋 — 왼쪽은 흰 커튼이 밖으로 날리는 열린 창,
+  // 가운데는 분홍 속옷의 여인이 등을 보이며 몸을 숙인 방, 오른쪽은 붉은 등불에 물든 방. 창 아래로 모퉁이를 따라 꺾이는 처마 턱.
   set(2, k => {
     NIGHT(k);
-    k.col(-16, 16, -12, -2, 4.0); k.col(-4.6, 4.6, -7, -2.4, 4.0, { nocam: true }); k.col(-44, -18, -14, -2, 12); k.col(18, 44, -14, -2, 17);
-    // 바람에 창밖으로 날리는 흰 커튼
-    const cu = k.mesh(new THREE.PlaneGeometry(0.9, 2.3, 6, 1), lum('#aeb3a0'), -3.9, 5.75, -1.85); cu.rotation.y = 0.5; cu.castShadow = false; cu.material.side = THREE.DoubleSide;
-    k.anim((dt, t) => { const p = cu.geometry.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i); p.setZ(i, Math.sin(t * 1.3 + x * 3.2) * 0.14 * (x + 0.45)); } p.needsUpdate = true; cu.rotation.y = 0.5 + Math.sin(t * 0.7) * 0.12; });
-    baked(k, 'assets/nightwindows.glb?v=1', { figs: [['lady', 180, 'work']], flicker: 0.004 });
+    k.col(-8, 8, -6, 0, 9.6);
+    // 왼쪽 창 밖으로 바람에 날리는 흰 커튼
+    const cu = k.mesh(new THREE.PlaneGeometry(0.85, 1.5, 8, 4), lum('#c9d2e0'), -2.12, 5.0, -0.68); cu.rotation.y = -Math.PI / 4; cu.castShadow = false; cu.material.side = THREE.DoubleSide;
+    k.anim((dt, t) => { const p = cu.geometry.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), w = 0.75 - y / 1.5; p.setZ(i, (0.28 + 0.12 * Math.sin(t * 1.3 + x * 3.2)) * w * w + 0.05 * Math.sin(t * 2.1 + y * 4)); } p.needsUpdate = true; cu.rotation.y = -Math.PI / 4 + Math.sin(t * 0.7) * 0.08; });
+    baked(k, 'assets/nightwindows.glb?v=2', { figs: [['lady', 135, 'work']], flicker: 0.004 });
   });
 
   // ============ 3. 뉴욕의 영화관 ============
