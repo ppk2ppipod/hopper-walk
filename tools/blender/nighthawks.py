@@ -258,10 +258,30 @@ box('dark_r', 16, 60, 9, 40, 0, 13, M['pane'], 'far')
 
 # 인물 넷
 FACE = dict(eye=mat('f_eye', '#2a1d18', vary=0.0), brow=mat('f_brow', '#3a2a20', vary=0.0), lip=mat('f_lip', '#8a5142', vary=0.0), lipW=mat('f_lipW', '#a82a26', vary=0.0))
-figure('man', (-1.72, 0.85, Y0 - 0.12), math.pi, dict(SIT, chest=(0, -0.10, 1.25), head=(0, -0.20, 1.55), neck0=(0, -0.11, 1.40), neck1=(0, -0.17, 1.48), sh=(0, -0.10, 1.36), lean=Quaternion((1, 0, 0), math.radians(-24))), M['suit'], M['skin'], hat=M['hat'])
-figure('gent', (-0.72, 5.25, Y0 - 0.12), math.radians(14), SIT, M['suit2'], M['skin'], hat=M['hat'])
-figure('lady', (0.17, 5.25, Y0 - 0.12), math.radians(-6), dict(SIT, el=(0, -0.30, 1.14), ha=(0, -0.40, 1.34), haX=0.06, elX=0.20), M['red'], M['skinW'], hair=M['hairR'], bare_arms=True, long=True, woman=True)
-figure('cook', (1.51, 3.05, Y0), math.radians(-75), BEND, M['white'], M['skin'], hair=M['hairB'], cap=M['white'])
+sys.path.insert(0, HERE)
+import mpfb_fig
+SEAT = Y0 + 0.68
+HAIRD = mat('hairD', '#2b211b', vary=0.05); SHOE = mat('shoe', '#17130f', vary=0.0)
+SHIRT = mat('shirt', '#b9b7ad', vary=0.03)
+def fm(cloth, skin, hair, lip, legs=None, collar=None):
+    d = dict(cloth=cloth, legs=legs or cloth, skin=skin, hair=hair, lip=lip, eye=FACE['eye'], shoe=SHOE)
+    if collar: d['collar'] = collar
+    return d
+def fedora(name, info, m):
+    parts = [cyl(name + '_hatc', 0, 0, 0.0, 0.125, 0.104, m, 'fig', r2=0.092), cyl(name + '_hatb', 0, 0, -0.012, 0.004, 0.185, m, 'fig'), cyl(name + '_hatr', 0, 0, 0.0, 0.03, 0.107, HAIRD, 'fig')]
+    mpfb_fig.hat_on(parts, info, drop=-0.055)
+_, _, i1 = mpfb_fig.human('man', (-1.72, 0.85), math.pi, 'hunch', fm(M['suit'], M['skin'], HAIRD, FACE['lip'], collar=SHIRT), dict(age=0.6, weight=0.55), seat=SEAT, cloth_push=0.02)
+fedora('man', i1, M['hat'])
+_, _, i2 = mpfb_fig.human('gent', (-0.72, 5.25), math.radians(14), 'sit', fm(M['suit2'], M['skin'], HAIRD, FACE['lip'], collar=SHIRT), dict(age=0.58, weight=0.5), seat=SEAT, cloth_push=0.02)
+fedora('gent', i2, M['hat'])
+for nm, inf, cm in (('man', i1, SHIRT), ('gent', i2, SHIRT)):                 # 셔츠 깃: 목과 옷의 경계를 덮는 흰 띠
+    mpfb_fig.band_on([cyl(nm + '_collar', 0, 0, -0.012, 0.040, 0.071, cm, 'fig', r2=0.062)], inf['neck'], inf['neckdir'])
+_, _, i3 = mpfb_fig.human('lady', (0.17, 5.25), math.radians(-6), 'lady', fm(M['red'], M['skinW'], M['hairR'], FACE['lipW']), dict(gender=0.0, age=0.42, weight=0.42, cupsize=0.45), seat=SEAT, sleeves='short', cloth_push=0.016, hair_push=0.028)
+for k, (du, db, r) in enumerate([(-0.15, 0.035, 0.092), (-0.25, 0.045, 0.085)]):      # 어깨까지 내려오는 뒷머리
+    c = i3['scalp'] + i3['up'] * du - i3['front'] * db; ball('lady_hairL%d' % k, c.x, c.y, c.z, r, M['hairR'], 'fig', 1.1, 0.75, 1.15)
+_, _, i4 = mpfb_fig.human('cook', (1.51, 3.05), math.radians(-75), 'bend', fm(M['white'], M['skin'], M['hairB'], FACE['lip'], collar=M['white']), dict(age=0.8, weight=0.45), floor=Y0, cloth_push=0.022)
+mpfb_fig.band_on([cyl('cook_collar', 0, 0, -0.012, 0.036, 0.072, M['white'], 'fig', r2=0.063)], i4['neck'], i4['neckdir'])
+mpfb_fig.hat_on([cyl('cook_cap', 0, 0, 0.0, 0.11, 0.098, M['white'], 'fig', r2=0.104)], i4, drop=-0.05)
 
 # 유리 (굽지 않는다 — 앱에서 따로 그린다)
 GL = bpy.data.materials.new('glass'); GL.use_nodes = True
@@ -323,7 +343,7 @@ if MODE in ('preview', 'face'):
 if MODE == 'bake':
     for o in scene.objects:
         if o.get('grp') == 'glass': o.hide_render = True
-    SIZES = dict(ground=2048, shell=2048, interior=2048, props=2048, far=2048, fig=2048)
+    SIZES = dict(ground=2048, shell=2048, interior=2048, props=2048, far=2048, fig=2048, face=2048)
     baked = []
     for grp, size in SIZES.items():
         objs = [o for o in scene.objects if o.type == 'MESH' and o.get('grp') == grp]

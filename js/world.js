@@ -205,11 +205,11 @@ export function buildWorld(scene, opt = {}) {
       fragmentShader: 'varying vec3 vN, vV, vW; void main(){ float f = pow(1.0 - abs(dot(normalize(vN), normalize(vV))), 3.0); float st = smoothstep(0.6, 0.95, sin(vW.x * 0.8 + vW.y * 1.6 + vW.z * 0.5) * 0.5 + 0.5); vec3 c = mix(vec3(0.20, 0.34, 0.31), vec3(0.50, 0.66, 0.60), f); gl_FragColor = vec4(c, 0.03 + 0.34 * f + 0.03 * st); }' });
     // 형광등의 아주 미세한 밝기 변화 (알아차리기 어려울 만큼)
     const lit0 = []; k.anim((dt, t) => { const c = 1 + 0.010 * Math.sin(t * 0.9) + 0.005 * Math.sin(t * 7.3 + 1.0); for (const m of lit0) m.color.setScalar(c); });
-    new GLTFLoader().load('assets/nighthawks.glb?v=4', g => {
+    new GLTFLoader().load('assets/nighthawks.glb?v=5', g => {
       g.scene.traverse(me => {
         if (!me.isMesh) return;
         if (me.name.startsWith('nh_glass')) { me.material = glassMat; me.renderOrder = 3; }
-        else { const map = me.material.map; me.material = new THREE.MeshBasicMaterial({ map, side: THREE.DoubleSide }); if (/nh_(interior|props|fig)/.test(me.name)) lit0.push(me.material); }
+        else { const map = me.material.map; me.material = new THREE.MeshBasicMaterial({ map, side: THREE.DoubleSide }); if (/nh_(interior|props|fig|face)/.test(me.name)) lit0.push(me.material); }
         me.castShadow = me.receiveShadow = false;
       });
       g.scene.position.set(k.o.x, 0, k.o.z); k.g.add(g.scene);
