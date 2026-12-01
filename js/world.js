@@ -27,10 +27,12 @@ function paintTex(kind = 'paint') {
   return (_tex[kind] = t);
 }
 const cache = new Map();
+// 툰 재질의 명암 단계: 배경은 그늘과 빛이 부드럽게 두 톤으로 갈린다 (벽에 줄무늬가 생기지 않도록 경계는 살짝 풀어 준다)
+let _eg; const envGrad = () => { if (!_eg) { _eg = new THREE.DataTexture(new Uint8Array([104, 112, 150, 236, 250, 255]), 6, 1, THREE.RedFormat); _eg.minFilter = _eg.magFilter = THREE.LinearFilter; _eg.needsUpdate = true; } return _eg; };
 // 빛을 받는 면 (낮의 햇빛, 밤의 가로등)
-export const mat = (hex, kind) => { const k = 'm' + hex + (kind || ''); if (!cache.has(k)) { const m = new THREE.MeshLambertMaterial({ color: hex, map: paintTex(kind), side: THREE.DoubleSide }); m.shadowSide = THREE.DoubleSide; cache.set(k, m); } return cache.get(k); };
+export const mat = (hex, kind) => { const k = 'm' + hex + (kind || ''); if (!cache.has(k)) { const m = new THREE.MeshToonMaterial({ color: hex, gradientMap: envGrad(), map: paintTex(kind), side: THREE.DoubleSide }); m.shadowSide = THREE.DoubleSide; cache.set(k, m); } return cache.get(k); };
 // 스스로 빛나는 면 (불 켜진 실내의 벽·천장·전등갓)
-export const lit = (hex, kind) => { const k = 'l' + hex + (kind || ''); if (!cache.has(k)) { const m = new THREE.MeshLambertMaterial({ color: hex, emissive: hex, emissiveIntensity: 0.2, map: paintTex(kind), emissiveMap: paintTex(kind), side: THREE.DoubleSide }); m.shadowSide = THREE.DoubleSide; cache.set(k, m); } return cache.get(k); };
+export const lit = (hex, kind) => { const k = 'l' + hex + (kind || ''); if (!cache.has(k)) { const m = new THREE.MeshToonMaterial({ color: hex, gradientMap: envGrad(), emissive: hex, emissiveIntensity: 0.2, map: paintTex(kind), emissiveMap: paintTex(kind), side: THREE.DoubleSide }); m.shadowSide = THREE.DoubleSide; cache.set(k, m); } return cache.get(k); };
 // 빛 그 자체인 면 (영화 화면, 멀리서 본 불 켜진 창)
 export const lum = hex => { const k = 'u' + hex; if (!cache.has(k)) cache.set(k, new THREE.MeshBasicMaterial({ color: hex, map: paintTex(), side: THREE.DoubleSide })); return cache.get(k); };
 
@@ -197,7 +199,7 @@ export function buildWorld(scene, opt = {}) {
   set(0, k => {
     NIGHT(k);
     // 보도: 모퉁이에서 둥글게 돈다 (연석은 한 톤 어둡게)
-    const walk = mat('#7d9482', 'stone'), curb = mat('#566a5e', 'stone');
+    const walk = mat('#6f8676', 'stone'), curb = mat('#4c5f54', 'stone');
     k.b(walk, -8, 30, 0, 0.14, -10.5, 3.3); k.b(walk, -11, -8, 0, 0.14, -10.5, 0.3); k.b(curb, -8, 30, 0, 0.13, 3.3, 3.42); k.b(curb, -11.12, -11, 0, 0.13, -10.5, 0.3);
     for (let i = 0; i < 8; i++) { const a0 = Math.PI / 2 + i * Math.PI / 16, a1 = a0 + Math.PI / 16, P0 = [-8 + 3 * Math.cos(a0), 0.3 + 3 * Math.sin(a0)], P1 = [-8 + 3 * Math.cos(a1), 0.3 + 3 * Math.sin(a1)], Q0 = [-8 + 3.12 * Math.cos(a0), 0.3 + 3.12 * Math.sin(a0)], Q1 = [-8 + 3.12 * Math.cos(a1), 0.3 + 3.12 * Math.sin(a1)];
       k.t(walk, [-8, 0.14, 0.3], [P0[0], 0.14, P0[1]], [P1[0], 0.14, P1[1]]); k.q(walk, [P0[0], 0, P0[1]], [P1[0], 0, P1[1]], [P1[0], 0.14, P1[1]], [P0[0], 0.14, P0[1]]); k.q(curb, [P0[0], 0.13, P0[1]], [P1[0], 0.13, P1[1]], [Q1[0], 0.13, Q1[1]], [Q0[0], 0.13, Q0[1]]); k.q(curb, [Q0[0], 0, Q0[1]], [Q1[0], 0, Q1[1]], [Q1[0], 0.13, Q1[1]], [Q0[0], 0.13, Q0[1]]); }
@@ -205,12 +207,12 @@ export function buildWorld(scene, opt = {}) {
     const y0 = 0.14, cx = -4, cz = -2.2, R = 2.2, out = [[12, 0], [cx, 0]];
     for (let i = 1; i <= 10; i++) { const a = (90 + i * 15.5) * Math.PI / 180; out.push([cx + R * Math.cos(a), cz + R * Math.sin(a)]); }
     out.push([1.5, -6.6], [12, -6.6]);
-    const tile = mat('#3a6654', 'stone'), fas = mat('#2c5446', 'paint'), wallY = lit('#d2bf62', 'paint');
+    const tile = mat('#1f3f34', 'stone'), fas = mat('#1b352c', 'paint'), wallY = lit('#d2bf62', 'paint');
     const glass = new THREE.MeshBasicMaterial({ color: 0x9fc4b4, transparent: true, opacity: 0.07, depthWrite: false, side: THREE.DoubleSide });
     out.forEach((p, i) => {
       const q = out[i + 1]; if (!q) return; const last = i === out.length - 2;
       const Q = (m, ya, yb) => k.q(m, [p[0], ya, p[1]], [q[0], ya, q[1]], [q[0], yb, q[1]], [p[0], yb, p[1]]);
-      if (last) Q(wallY, y0, 3.3); else { Q(tile, y0, 0.95); Q(glass, 0.95, 3.3); k.q(mat('#3a6252', 'stone'), [p[0], 0.95, p[1]], [q[0], 0.95, q[1]], [q[0], 1.0, q[1]], [p[0], 1.0, p[1]]); }
+      if (last) Q(wallY, y0, 3.3); else { Q(tile, y0, 0.95); Q(glass, 0.95, 3.3); k.q(mat('#27493c', 'stone'), [p[0], 0.95, p[1]], [q[0], 0.95, q[1]], [q[0], 1.0, q[1]], [p[0], 1.0, p[1]]); }
       Q(fas, 3.3, 4.12); if (!last) k.q(mat('#a89c68', 'paint'), [p[0], 3.3, p[1]], [q[0], 3.3, q[1]], [q[0], 3.37, q[1]], [p[0], 3.37, p[1]]);
     });
     // 유리에 비친 옅은 빛줄기
@@ -233,12 +235,8 @@ export function buildWorld(scene, opt = {}) {
     const cw = lit('#7c3c22', 'wood'), ct = lit('#a2603a', 'wood');
     for (const [x0, x1, z0, z1] of [[-3.2, 10.4, -2.0, -1.4], [-0.6, 10.4, -4.6, -4.0], [-3.2, -2.6, -3.4, -2.0], [9.8, 10.4, -4.0, -2.0]]) { k.b(cw, x0, x1, y0, 1.08, z0, z1); k.b(ct, x0 - 0.07, x1 + 0.07, 1.08, 1.14, z0 - 0.07, z1 + 0.07); }
     k.q(cw, [-3.2, y0, -3.4], [-0.6, y0, -4.6], [-0.6, 1.08, -4.6], [-3.2, 1.08, -3.4]); k.q(ct, [-3.27, 1.14, -3.4], [-0.6, 1.14, -4.67], [-0.6, 1.14, -4.0], [-2.6, 1.14, -3.1]);
-    for (const [x, z] of [[-2, -0.85], [0.8, -0.85], [2.2, -0.85], [3.6, -0.85], [5, -0.85], [6.4, -0.85], [7.8, -0.85], [1.4, -5.25], [2.5, -5.25], [3.6, -5.25], [4.7, -5.25], [5.8, -5.25], [7, -5.25]]) { cyl(k, lit('#57492f', 'wood'), x, y0, z, 0.045, 0.6, 8); cyl(k, lit('#8f4d2b', 'wood'), x, y0 + 0.6, z, 0.18, 0.07, 16); }
-    { const F = 'assets/diner_figs.png', cam = [-5.2, 9];
-      card(k, F, 1344, 0, 280, -0.6, 0.045 + 0.95, -0.85, 1.9, 280 / 576, cam);          // 등을 보인 남자 (의자째)
-      card(k, F, 1344, 280, 660, 3.5, 1.02 + 0.45, -5.0, 0.9, 380 / 576, cam);           // 중절모의 남자
-      card(k, F, 1344, 660, 1010, 4.55, 1.02 + 0.45, -5.0, 0.9, 350 / 576, cam);         // 붉은 옷의 여인
-      card(k, F, 1344, 1010, 1344, 6.6, 0.9 + 0.5, -3.1, 1.0, 334 / 576, cam); }         // 흰 옷의 점원
+    for (const [x, z] of [[-2, -0.85], [-0.6, -0.85], [0.8, -0.85], [2.2, -0.85], [3.6, -0.85], [5, -0.85], [6.4, -0.85], [7.8, -0.85], [1.4, -5.25], [2.5, -5.25], [3.6, -5.25], [4.7, -5.25], [5.8, -5.25], [7, -5.25]]) { cyl(k, lit('#57492f', 'wood'), x, y0, z, 0.045, 0.6, 8); cyl(k, lit('#8f4d2b', 'wood'), x, y0 + 0.6, z, 0.18, 0.07, 16); }
+    k.seat('nh0', -0.6, -0.85, Math.PI, y0 + 0.68); k.seat('nh1', 3.6, -5.25, 0, y0 + 0.68); k.seat('nh2', 4.7, -5.25, 0, y0 + 0.68);
     // 뒷벽: 커피 통 둘, 선반, 누런 문
     k.b(cw, 6.6, 9.2, y0, 1.1, -6.55, -5.9); for (const x of [7.4, 8.3]) { cyl(k, lit('#aeb0a2', 'paint'), x, 1.1, -6.2, 0.24, 0.8, 16); cyl(k, lit('#85877b', 'paint'), x, 1.9, -6.2, 0.1, 0.16, 10); cyl(k, lit('#6a6c62'), x, 1.32, -5.95, 0.03, 0.06, 6); }
     k.b(lit('#b9893c', 'wood'), 10.3, 11.5, y0, 2.5, -6.58, -6.52); k.b(lit('#d9cf8e'), 10.6, 11.2, 1.45, 2.2, -6.52, -6.5);
@@ -269,9 +267,8 @@ export function buildWorld(scene, opt = {}) {
     for (const x of [-2.6, 0.2, 3]) for (const z of [-3.2, -0.6, 2]) { ball(k, glow('#f6ecc0'), x, 3.6, z, 0.17, 1, 0.55, 1); cyl(k, lit('#6c5a36'), x, 3.62, z, 0.2, 0.08, 12); }
     // 둥근 대리석 탁자와 두 의자
     cyl(k, lit('#dedacd', 'stone'), 0.2, 0.73, -1.9, 0.56, 0.05, 28); cyl(k, lit('#2e241c', 'wood'), 0.2, 0.05, -1.9, 0.05, 0.68, 8); cyl(k, lit('#2e241c', 'wood'), 0.2, 0, -1.9, 0.3, 0.05, 14); k.col(-0.1, 0.5, -2.2, -1.6, 0.8);
-    chair(k, 0.2, -2.86, 0.2, lit('#3f2617', 'wood'));
-    card(k, 'assets/automat_fig.png', 880, 0, 880, 0.2, -0.02 + 0.72, -2.62, 1.44, 880 / 1168, [0.55, 2.0]); chair(k, 1.02, -1.02, Math.PI + 0.45, lit('#3f2617', 'wood'));
-    cyl(k, lit('#eeebdd'), 0.34, 0.78, -2.02, 0.085, 0.012, 14); cyl(k, lit('#eeebdd'), -0.08, 0.78, -1.72, 0.1, 0.012, 14);
+    chair(k, 0.2, -2.78, 0.2, lit('#3f2617', 'wood'), 'au0');
+    cyl(k, lit('#eeebdd'), 0.34, 0.78, -2.02, 0.04, 0.065, 10); cyl(k, lit('#eeebdd'), 0.34, 0.78, -2.02, 0.085, 0.012, 14); cyl(k, lit('#eeebdd'), -0.08, 0.78, -1.72, 0.1, 0.012, 14);
     // 창턱의 과일 그릇, 왼쪽의 방열기, 오른쪽 벽의 문
     ball(k, lit('#b9a468', 'paint'), 2.3, 1.12, -4.84, 0.24, 1, 0.45, 1); for (const [a, b, c] of [[2.2, '#b9422e', 0.09], [2.38, '#c9973a', 0.085], [2.3, '#a8382a', 0.085]]) ball(k, lit(b), a, 1.24, -4.84 + (a - 2.3) * 0.3, c);
     for (let i = 0; i < 9; i++) k.b(lit('#4e493f', 'stone'), -4.6 + i * 0.15, -4.5 + i * 0.15, 0.1, 0.78, -4.9, -4.7); k.b(lit('#4e493f', 'stone'), -4.62, -3.28, 0.78, 0.82, -4.92, -4.68);

@@ -10,7 +10,12 @@ const seat = id => ({ kind: 'seat', seat: id });
 const suit = (c = '#2a2e36', hc = '#3a3630') => ({ coat: c, pants: c, shirt: '#c4bda6', hat: 'fedora', hatColor: hc, hair: '#2a2420', skin: '#e2b490' });
 export const NPC_DEFS = [
   // 0. 밤을 지새우는 사람들
+  P('등을 보인 남자', suit('#2c3238', '#3a3a3c'), seat('nh0'), ['…', '커피가 식었군. 한 잔 더 시킬까.'], { pose: { sx: 0.2, hx: -0.14, ar: -0.25, er: -0.6, al: -0.25, el: -0.6 } }),
+  P('중절모의 남자', suit('#2a3040', '#35363c'), seat('nh1'), ['늦었지. 그래도 아직 집에 갈 마음은 없어.', '…'], { pose: { sx: 0.12, ar: -0.25, er: -0.6, al: -0.2, el: -0.5, hx: -0.06 } }),
+  P('붉은 옷의 여인', { dress: '#b8322a', hair: '#b85a2a', skin: '#f0c8a8' }, seat('nh2'), ['이 시간엔 여기만 불이 켜져 있어요.', '…'], { pose: { sx: 0.1, ar: -0.35, er: -0.95, al: -0.15, el: -0.45, hx: -0.2 } }),
+  P('흰 옷의 점원', { coat: '#c9c2ac', pants: '#b4ad98', shirt: '#c9c2ac', hat: 'cap', hatColor: '#d2ccb8', hair: '#a8782e', skin: '#cf9a76' }, stand(0, 6.5, -3.15, -2.2, 0.14), ['뭘로 드릴까요? 커피는 방금 내렸습니다.', '이 시간 손님들은 다들 말이 없으세요.'], { pose: { ptilt: 0.3, sx: 0.34, hx: 0.28, ar: -0.75, er: -0.55, al: -0.7, el: -0.5 } }),
   // 1. 오토맷
+  P('초록 외투의 여인', { dress: '#2f4a38', hat: 'cloche', hatColor: '#c8a23c', hair: '#4a3020', skin: '#e2bea0' }, seat('au0'), ['…', '커피 한 잔이면 한참 앉아 있을 수 있거든요.'], { pose: { sx: 0.1, hx: -0.3, ar: -0.22, er: -0.75, al: 0.1, el: 0.25 } }),
   // 2. 밤의 창문
   P('창 안의 여인', { dress: '#e8a8a0', hair: '#b8703a', skin: '#f0c8a8' }, stand(2, 0.7, -4.7, Math.PI, 4), ['…']),
   // 3. 뉴욕의 영화관

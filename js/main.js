@@ -33,7 +33,7 @@ const rtOld = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType }); 
 const post = makePost({ lite: TV });
 post.mat.uniforms.tColor.value = rt.texture; post.mat.uniforms.tDepth.value = rt.depthTexture; post.mat.uniforms.tOld.value = rtOld.texture;
 let paintT = 1, lastPaintMode = -1, scanOn = false;
-let gradeFrom = [0, 0.92, 1, 0.012, 0.016, 0.02], gradeTo = gradeFrom.slice(), gradeNow = gradeFrom.slice();
+let gradeFrom = [1, 0.96, 0.98, 0.010, 0.014, 0.016], gradeTo = gradeFrom.slice(), gradeNow = gradeFrom.slice();
 // 가로 고정이 안 되는 기기(아이폰 등): '전체화면·가로' 스위치가 켜져 있고 화면이 세로면, 화면 전체를 90도 돌려 가로로 그린다
 let fsWanted = false;
 // 실제로 보이는 화면 크기. 아이폰은 홈 화면 앱(전체화면)에서 innerHeight가 실제 화면보다 작게 나올 때가 있어
@@ -180,7 +180,7 @@ function applyScene(i) {
   // 이 그림의 바닥 붓자국만 켠다
   for (const id in W.groups) W.groups[id].visible = sc.show.includes(id);
   const fg = sc.fog || [45, 300]; scene.fog.near = fg[0]; scene.fog.far = fg[1];
-  gradeFrom = gradeNow.slice(); const og = sc.oil; gradeTo = og ? [1, og.sat, og.gain, og.lift[0], og.lift[1], og.lift[2]] : [0, 0.92, 1, 0.012, 0.016, 0.02];
+  gradeFrom = gradeNow.slice(); const og = sc.oil; gradeTo = og ? [1, og.sat, og.gain, og.lift[0], og.lift[1], og.lift[2]] : [1, 0.96, 0.98, 0.010, 0.014, 0.016];
   const ls = W.setLights[i] || []; lampPool.forEach((l, k) => { const d = ls[k]; if (d) { l.position.set(d[0], d[1], d[2]); l.color.set(d[3]); l.intensity = d[4] * LAMP_K; l.distance = d[5] * 1.6; l.shadow.camera.far = d[5] * 1.6; } else l.intensity = 0; });   // 그림마다 다른 공기의 두께 (런던의 안개 등)
   if (asmr.on) tourStart();
 }

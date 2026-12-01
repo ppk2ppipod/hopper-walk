@@ -8,7 +8,7 @@ import * as T from './textures.js';
 // ---------- 셀 셰이딩 재질 ----------
 let _cel, _brush;
 function celGradient() {
-  if (!_cel) { _cel = new THREE.DataTexture(new Uint8Array([62, 112, 172, 226, 255]), 5, 1, THREE.RedFormat); _cel.minFilter = _cel.magFilter = THREE.LinearFilter; _cel.needsUpdate = true; }
+  if (!_cel) { _cel = new THREE.DataTexture(new Uint8Array([86, 164, 255]), 3, 1, THREE.RedFormat); _cel.minFilter = _cel.magFilter = THREE.NearestFilter; _cel.needsUpdate = true; }   // 툰: 그늘·중간·빛 세 단계가 또렷이 갈린다
   return _cel;
 }
 const matCache = {};
@@ -26,8 +26,8 @@ function bodyMaterial() {
 }
 function outlineMaterial() {
   if (!matCache.outline) {
-    const m = new THREE.MeshBasicMaterial({ color: 0x55558a, side: THREE.BackSide });
-    m.onBeforeCompile = (sh) => { sh.vertexShader = sh.vertexShader.replace('#include <begin_vertex>', 'vec3 transformed = vec3( position ) + normalize( normal ) * 0.007;'); };
+    const m = new THREE.MeshBasicMaterial({ color: 0x17201f, side: THREE.BackSide });
+    m.onBeforeCompile = (sh) => { sh.vertexShader = sh.vertexShader.replace('#include <begin_vertex>', 'vec3 transformed = vec3( position ) + normalize( normal ) * 0.0085;'); };
     m.customProgramCacheKey = () => 'figOutline';
     matCache.outline = m;
   }
@@ -166,7 +166,7 @@ export function makeHuman(look) {
   const skeleton = new THREE.Skeleton(bones);
   const skin = new THREE.SkinnedMesh(geo, bodyMaterial()); skin.castShadow = true; skin.receiveShadow = true; skin.frustumCulled = false;
   skin.add(bones[0]); body.add(skin); skin.updateMatrixWorld(true); skin.bind(skeleton);
-  const line = new THREE.SkinnedMesh(geo, outlineMaterial()); line.frustumCulled = false; line.visible = false; body.add(line);   // 모네: 윤곽선 없음 line.bind(skeleton, skin.bindMatrix);
+  const line = new THREE.SkinnedMesh(geo, outlineMaterial()); line.frustumCulled = false; body.add(line); line.bind(skeleton, skin.bindMatrix);   // 툰: 몸 둘레의 윤곽선
 
   // --- 얼굴·머리카락·모자 (머리뼈에 붙는다) ---
   const head = bones[B.head], hy = 0.085;   // 머리 중심 높이(머리뼈 기준)
