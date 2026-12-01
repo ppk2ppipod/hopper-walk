@@ -1,41 +1,68 @@
-# 드러그 스토어 (Drug Store, 1927) — 밤거리 모퉁이, 홀로 환한 약국 진열창
-import sys, os; sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
+# 드러그 스토어 (Drug Store, 1927) — 밤의 길모퉁이 약국. 길 건너에서 정면으로 본다.
+# 가운데: 환히 불 켜진 진열창. 위에 'PRESCRIPTIONS DRUGS / EX-LAX' 남색 휘장, 안에는 푸른·분홍 천이 늘어지고 붉은·초록 유리 약병 구슬, 아래에 상자들.
+# 그 위로 모퉁이까지 이어지는 짙은 간판 '184 SILBERS PHARMACY 184', 위층 창은 분홍빛. 왼쪽은 어두운 벽과 황갈색 문,
+# 오른쪽은 기둥 하나가 받친 모퉁이 입구와 처마 밑의 둥근 등. 앞은 넓고 텅 빈 보도에 비스듬한 그림자.
+import sys, os, random; sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 from hb import *
+R = random.Random(4)
 
-C = dict(road='#1c2423', walk='#5c6a60', fac='#1d2c27', stone='#3a423b', win='#0b100f', base='#2c5a44', frame='#1f4434', back='#f3eab4', dfloor='#e8dca0', dceil='#f6f0c8',
-         red='#b83a2a', white='#e9e5d6', blue='#3a5a9a', jarR='#c83a2a', jarB='#3a62a8', jarY='#d8a030', boxc='#e8e0c0', sign='#efe6ae', ink='#26352f',
-         ent='#cfc68a', entF='#7a8a70', door='#5a3a24', doorG='#f3eab4', entC='#d8cf96', iron='#1b3229', brick='#3b1f1a', green2='#16221f')
-M = M_(C, dict(road='plaster', walk='plaster', fac='green', stone='plaster', base='green', frame='green', back='plaster', ent='plaster', brick='brick', green2='green', sign='plaster'))
-WARM = mat('warmwin', '#b9a05a', vary=0.1, emit=0.8)
-Y0 = 0.14
-B('road', -60, 60, -0.3, 0, -50, 40, M['road'], 'ground'); B('walk', -30, 9.6, 0, Y0, -14, 2.6, M['walk'], 'ground'); B('walk2', 7, 9.6, 0, Y0, -40, -14, M['walk'], 'ground')
-# 어두운 위층
-B('upper', -9, 7, 4.1, 13, -13, -2, M['fac'], 'shell'); B('corn', -9.3, 7.3, 12.5, 13, -13.3, -1.7, M['stone'], 'shell')
-wins('wa', 'x', -2.0, -8.5, 6.5, 5.4, 5, 1.2, 2, M['win'], M['stone'], 'shell'); wins('wb', 'x', -2.0, -8.5, 6.5, 8.9, 5, 1.2, 2, M['win'], M['stone'], 'shell')
-wins('wc', 'z', 7.0, -12.5, -2.5, 5.4, 4, 1.2, 2, M['win'], M['stone'], 'shell', lit=lambda i: WARM if i == 1 else None)
-B('lowerR', 3, 7, Y0, 4.1, -13, -4.4, M['fac'], 'shell'); B('lowerB', -9, 3, Y0, 4.1, -13, -3.5, M['fac'], 'shell')
-# 불 켜진 진열창
-B('base', -9, 3, Y0, 0.8, -2.2, -2, M['base'], 'shell'); B('fL', -9, -8.6, Y0, 4.1, -2.2, -2, M['frame'], 'shell'); B('fR', 2.6, 3, Y0, 4.1, -2.2, -2, M['frame'], 'shell'); B('fT', -9, 3, 3.0, 3.1, -2.2, -2, M['frame'], 'shell')
-B('dback', -8.6, 2.6, 0.8, 3.0, -3.5, -3.4, M['back'], 'interior'); B('dfloor', -8.6, 2.6, 0.8, 0.86, -3.4, -2.2, M['dfloor'], 'interior'); B('dceil', -8.6, 2.6, 2.96, 3.0, -3.4, -2.2, M['dceil'], 'interior')
-B('dL', -8.66, -8.6, 0.8, 3.0, -3.4, -2.2, M['back'], 'interior'); B('dR', 2.6, 2.66, 0.8, 3.0, -3.4, -2.2, M['back'], 'interior')
-for i in range(7): B(f'drape{i}', -8.4 + i * 1.6, -7.2 + i * 1.6, 2.2, 2.96, -2.5, -2.46, M[('red', 'white', 'blue')[i % 3]], 'props')
-for i, (x, c, rr) in enumerate([(-6.8, 'jarR', 0.3), (-5.2, 'jarB', 0.3), (-2.2, 'jarR', 0.26), (0.4, 'jarB', 0.34), (1.6, 'jarY', 0.2)]):
-    BL(f'jar{i}', x, 1.25, -2.8, rr, M[c], 'props', 1, 1.15, 1); CY(f'jarN{i}', x, 1.5, -2.8, 0.07, 0.3, M[c], 'props', seg=12)
-for i, x in enumerate((-7.8, -4, -3.2, -0.8)): B(f'bx{i}', x, x + 0.5, 0.86, 1.3 + (0.2 if i % 2 else 0), -3.2, -2.9, M['boxc'], 'props')
-# 글자가 적힌 밝은 간판 띠
-B('sign', -9, 3, 3.1, 4.1, -2.06, -2, M['sign'], 'shell')
-text3d('signT', 'SILBERS PHARMACY', (-8.3, 1.99, 3.42), 10.6, 0.5, M['ink'], 'shell')
-text3d('signT2', 'PRESCRIPTIONS   DRUGS', (-7.6, 1.99, 0.36), 8.6, 0.24, M['sign'], 'shell')
-# 모퉁이의 들어간 출입구와 가는 쇠기둥
-B('entW', 3, 7, Y0, 4.1, -4.4, -4.3, M['ent'], 'interior'); B('entF', 3, 7, Y0, Y0 + 0.02, -4.3, -2, M['entF'], 'interior'); B('door', 4.2, 5.8, Y0, 2.6, -4.3, -4.22, M['door'], 'interior'); B('doorG', 4.5, 5.5, 1.0, 2.3, -4.22, -4.18, M['doorG'], 'interior')
-B('entL', 3, 3.06, Y0, 4.1, -4.3, -2.2, M['ent'], 'interior'); B('entC', 3, 7, 4.04, 4.1, -4.3, -2, M['entC'], 'interior'); CY('iron', 6.8, Y0, -2.2, 0.07, 3.96, M['iron'], 'shell', seg=12)
-# 이웃 건물
-B('nbL', -40, -11, 0, 11, -14, -2, M['brick'], 'far'); B('nbR', 16, 44, 0, 14, -30, -4, M['green2'], 'far')
-wins('nl', 'x', -2.0, -39, -12, 5.0, 6, 1.2, 2, M['win'], M['stone']); wins('nr', 'x', -4.0, 17, 43, 5.4, 6, 1.2, 2, M['win'], M['stone'], lit=lambda i: WARM if i == 4 else None)
-wins('nr2', 'z', 15.94, -29, -5, 5.4, 6, 1.2, 2, M['win'], M['stone'])
+C = dict(walk='#a8aca0', curb='#6a7068', road='#3a4244', fac='#1a2028', facL='#2a3038', khaki='#b0a070', khakiD='#8a7a52', door='#b49a64', brick='#6a3a30', pinkW='#c89080',
+         navy='#1e2c5a', sign='#1c2a24', cream='#e8e0c0', gold='#c9a85a', backW='#e8e4d0', shelf='#c8b890', blue='#5a78b8', pink='#d8706a', box='#7a90c0', boxW='#e8e4dc',
+         pole='#5a5a48', dark='#151a1e', sideB='#1e242a')
+M = M_(C, dict(walk='plaster', road='plaster', fac='plaster', facL='plaster', khaki='wood', door='wood', brick='brick', sign='green', backW='plaster', sideB='plaster'))
+LIT = mat('litBack', '#eee6c8', vary=0.08, emit=1.5); REDG = mat('redGlobe', '#d8302a', vary=0.05, emit=1.6); GRNG = mat('grnGlobe', '#1e7a5a', vary=0.05, emit=1.4)
+LAMP = mat('lampG', '#fff4d8', vary=0.0, emit=6.0); PINKL = mat('pinkL', '#d89a88', vary=0.06, emit=0.5)
 
-area('disp', -3.0, 2.8, 2.9, 10.5, 0.9, 520, (1.0, 0.94, 0.70)); area('disp2', -3.0, 2.3, 2.9, 10.5, 0.2, 160, (1.0, 0.94, 0.70), rot=(60, 0, 0))
-point('ent', 5.0, 3.2, 3.6, 70, (1.0, 0.94, 0.70), r=0.2)
-area('street', 8.6, -1.4, 5.0, 3, 3, 380, (0.72, 0.84, 0.80))
-world((0.014, 0.022, 0.028))
-finish_scene('drugstore', (4, -9, 1.6), (-2.5, 2.5, 2.0), 52)
+FZ = -2.0                                   # 정면 벽의 위치
+# 땅: 보도, 연석, 길
+B('road', -60, 60, -0.3, 0, -60, 40, M['road'], 'ground'); B('walk', -40, 30, 0, 0.14, FZ, 6.0, M['walk'], 'ground'); B('curb', -40, 30, 0, 0.16, 5.9, 6.1, M['curb'], 'ground')
+B('walkS', 6.6, 30, 0, 0.14, -40, FZ, M['walk'], 'ground')
+# 건물 몸통: 아래층 정면(어두운 남색), 위층 붉은 벽돌과 분홍빛 창
+B('facL', -14, -3.3, 0, 4.6, FZ - 6, FZ, M['fac'], 'shell'); B('bulk', -3.3, 2.9, 0, 0.9, FZ - 6, FZ, M['fac'], 'shell')
+B('upper', -14, 6.6, 4.6, 14, FZ - 6, FZ + 0.05, M['brick'], 'shell')
+for i in range(6):
+    x = -12.6 + i * 3.4; B(f'uw{i}', x, x + 1.4, 5.7, 8.0, FZ + 0.05, FZ + 0.08, PINKL if i % 2 else M['pinkW'], 'shell')
+# 왼쪽: 황갈색 기둥 띠와 아치 판을 댄 문
+for x in (-13.4, -9.6, -4.0): B(f'pil{x}', x, x + 0.5, 0, 4.6, FZ, FZ + 0.12, M['khakiD'], 'shell')
+B('door', -11.2, -9.9, 0.15, 3.3, FZ, FZ + 0.06, M['door'], 'shell'); B('doorA', -11.0, -10.1, 1.8, 3.0, FZ + 0.06, FZ + 0.09, M['khaki'], 'shell'); B('doorB', -11.0, -10.1, 0.4, 1.5, FZ + 0.06, FZ + 0.09, M['khaki'], 'shell')
+B('transom', -11.2, -9.9, 3.4, 4.0, FZ, FZ + 0.06, M['facL'], 'shell'); B('lsign', -14, -6.6, 4.0, 4.55, FZ, FZ + 0.1, M['khakiD'], 'shell')
+# 가운데 진열창: 창 구멍 너머 밝은 진열 공간
+B('winTop', -3.3, 2.9, 3.6, 4.6, FZ - 0.3, FZ, M['fac'], 'shell')
+B('dBack', -3.2, 2.8, 0.9, 3.6, FZ - 2.6, FZ - 2.5, LIT, 'interior'); B('dFloor', -3.2, 2.8, 0.88, 0.92, FZ - 2.5, FZ - 0.2, M['shelf'], 'interior')
+B('dSideL', -3.3, -3.2, 0.9, 3.6, FZ - 2.6, FZ, M['shelf'], 'interior'); B('dSideR', 2.8, 2.9, 0.9, 3.6, FZ - 2.6, FZ, LIT, 'interior')
+B('dShelf', -2.2, 1.4, 2.0, 2.06, FZ - 2.5, FZ - 2.2, M['shelf'], 'interior'); B('dShelf2', -2.2, 1.4, 2.8, 2.86, FZ - 2.5, FZ - 2.2, M['shelf'], 'interior')
+for i in range(14): x = -2.1 + i * 0.25; B(f'bot{i}', x, x + 0.1, 2.06, 2.3 + R.random() * 0.15, FZ - 2.45, FZ - 2.35, M[('gold', 'boxW', 'box')[i % 3]], 'props')
+# 늘어진 천: 푸른 천과 분홍 천이 위에서 V자로 드리운다
+for i, (x, m) in enumerate([(-2.5, 'blue'), (-1.2, 'blue'), (-0.1, 'pink'), (1.0, 'blue'), (2.2, 'blue')]):
+    Q(f'drape{i}', [(x - 0.55, 3.6, FZ - 0.5), (x + 0.55, 3.6, FZ - 0.5), (x + 0.05, 1.7, FZ - 0.55), (x - 0.05, 1.7, FZ - 0.55)], M[m], 'props', 0.02)
+Q('swag', [(-3.2, 3.6, FZ - 0.25), (2.8, 3.6, FZ - 0.25), (2.8, 3.25, FZ - 0.3), (-3.2, 3.25, FZ - 0.3)], M['blue'], 'props', 0.02)
+# 붉은·초록 유리 구슬 약병 (위가 뾰족한 등불 모양)
+for nm, x, m in (('red', -2.55, REDG), ('grn', 2.15, GRNG)):
+    BL(nm + 'G', x, 2.05, FZ - 0.4, 0.2, m, 'props', 1, 1.35, 1); CY(nm + 'T', x, 2.3, FZ - 0.4, 0.09, 0.22, M['gold'], 'props', seg=10, r2=0.02)
+# 진열 상자들
+for i in range(9):
+    x = -2.6 + i * 0.6; h = 0.25 + R.random() * 0.35; B(f'box{i}', x, x + 0.45, 0.92, 0.92 + h, FZ - 1.1 - R.random() * 0.6, FZ - 0.7, M['boxW' if i % 3 == 1 else 'box'], 'props')
+# 남색 휘장과 글씨
+B('banner', -3.3, 2.9, 3.6, 4.55, FZ, FZ + 0.06, M['navy'], 'shell')
+text3d('t1', 'PRESCRIPTIONS  DRUGS', (-2.7, -(FZ + 0.07), 4.12), 5.0, 0.3, M['cream'], 'shell')
+text3d('t2', 'EX-LAX', (-1.0, -(FZ + 0.07), 3.72), 1.8, 0.3, M['cream'], 'shell')
+# 위의 긴 간판: 모퉁이까지 이어지고 끝은 비스듬히 꺾인다
+B('signB', -3.7, 6.2, 4.65, 5.45, FZ + 0.06, FZ + 0.3, M['sign'], 'shell'); B('signT', -3.7, 6.2, 5.4, 5.48, FZ + 0.06, FZ + 0.34, M['khakiD'], 'shell')
+Q('signE', [(6.2, 4.65, FZ + 0.3), (6.9, 4.65, FZ - 0.6), (6.9, 5.45, FZ - 0.6), (6.2, 5.45, FZ + 0.3)], M['sign'], 'shell', 0.06)
+text3d('t3', '184  SILBERS  PHARMACY  184', (-3.3, -(FZ + 0.31), 4.86), 9.1, 0.42, M['gold'], 'shell')
+# 오른쪽 모퉁이 입구: 옆 진열창, 기둥, 처마와 둥근 등
+B('sideWin', 2.9, 3.0, 0.9, 3.6, FZ - 4.5, FZ, LIT, 'interior'); B('cornerF', 3.0, 6.6, 0, 0.12, FZ - 4.5, FZ, M['walk'], 'ground')
+B('backC', 3.0, 6.6, 0, 4.6, FZ - 4.6, FZ - 4.5, M['facL'], 'shell'); B('roofC', 2.9, 6.6, 4.6, 4.7, FZ - 4.5, FZ + 0.3, M['fac'], 'shell')
+CY('pole', 6.0, 0.14, FZ + 0.0, 0.1, 4.5, M['pole'], 'shell', seg=12); CY('poleB', 6.0, 0.14, FZ, 0.16, 0.2, M['pole'], 'shell', seg=12)
+BL('lamp', 4.2, 4.35, FZ - 0.4, 0.2, LAMP, 'props', 1, 0.8, 1); point('lampL', 4.2, -(FZ - 0.4), 4.1, 160, (1.0, 0.95, 0.82), r=0.15)
+# 오른쪽 길 건너 뒤편의 어두운 건물들
+B('sideBld', 8.5, 40, 0, 16, -50, -6, M['sideB'], 'far')
+for i in range(6):
+    for j in range(3): B(f'sbw{i}{j}', 8.44, 8.5, 1.4 + j * 3.6, 3.2 + j * 3.6, -8 - i * 4.4, -6.8 - i * 4.4, M['dark'], 'far')
+
+# 빛: 진열창 안의 밝은 등, 모퉁이 위 가로등(보도에 비스듬한 그림자), 옅은 달빛
+area('disp', -0.2, -(FZ - 1.3), 3.55, 5.2, 2.2, 380, (1.0, 0.97, 0.88))
+point('street', 18, -14, 9, 2600, (0.82, 0.88, 0.95), r=0.6)
+sun('moon', (-0.3, 0.6, -0.75), 0.9, (0.62, 0.72, 0.86), angle=3)
+world((0.03, 0.04, 0.05))
+finish_scene('drugstore', (0.8, -11.0, 1.7), (1.0, 2.0, 2.7), 38, close=((-0.2, -5.0, 2.0), (-0.2, 2.6, 2.4), 32))
