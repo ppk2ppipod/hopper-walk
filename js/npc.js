@@ -22,8 +22,6 @@ export const NPC_DEFS = [
   // 12. 코너 살롱
   // 13. 뉴욕의 방
   // 14. 케이프 코드의 저녁
-  P('문간의 남자', { coat: '#c4bda6', pants: '#3a4a5a', shirt: '#c4bda6', hair: '#6a5a4a', skin: '#e2b490' }, seat('cc0'), ['이리 온. …저 녀석, 숲에서 무슨 소리를 들었나 봐요.', '…']),
-  P('팔짱 낀 여인', { dress: '#1f4a44', hair: '#7a5a3a', skin: '#e8c0a0' }, stand(14, 6.7, -1.5, -1.3), ['…', '해가 짧아졌어요. 곧 가을이에요.']),
   // 15. 고가 열차의 밤
   P('열차의 남자', suit('#26282e', '#2c2e32'), seat('el0'), ['…']),
   P('열차의 여인', { dress: '#3a3a46', hat: 'bonnet', hatColor: '#4a3a40', hair: '#3a2a20', skin: '#f0c8a8' }, seat('el1'), ['…']),
