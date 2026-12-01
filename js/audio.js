@@ -1,23 +1,24 @@
 // 호퍼의 밤 — 소리
-// (일정하게 깔리는 낮은 웅 소리 — 도시의 웅웅거림, 형광등 — 는 귀에 거슬려 쓰지 않는다)
+// 잠들기 위한 앱이라, 귀에 걸리는 소리는 쓰지 않는다: 일정하게 깔리는 웅 소리, 두두두 이어지는 소리(타자기·열차·영사기·발소리),
+// 위잉 하고 지나가는 소리(차·고가 열차·기적·풀벌레). 남은 현장음은 옅은 바람과 아주 가끔 나는 작은 소리뿐이다.
 // 음악: 새벽 두 시의 느린 재즈 발라드. 낮게 걷는 콘트라베이스, 드문드문 놓이는 피아노 화음, 브러시로 쓰는 스네어, 멀리서 들려오는 약음기 낀 트럼펫.
 // 현장음: 그림마다 다르다 — 식당의 형광등과 찻잔, 영사기, 타자기, 벽시계, 고가 열차의 덜컹임, 풀벌레, 먼 종소리 … (새소리는 없다)
 const PROFILES = {
   //            도시의 웅웅  바람   잎새   웅성   형광등  풀벌레  영사기  열차    [소리, 평균 간격(초), 고정 간격?]
-  diner:     { hum: 0,    wind: 0,    leaf: 0,    crowd: 0,    buzz: 0,    cricket: 0,    proj: 0,   train: 0,   ev: [['cup', 9], ['car', 24], ['spoon', 15]] },
-  cafe:      { hum: 0,    wind: 0,    leaf: 0,    crowd: 0,    buzz: 0,    cricket: 0,    proj: 0,   train: 0,   ev: [['cup', 12], ['chair', 26], ['car', 30]] },
-  nightcity: { hum: 0,    wind: .012, leaf: 0,    crowd: 0,    buzz: 0,    cricket: 0,    proj: 0,   train: 0,   ev: [['car', 15], ['el', 42], ['steps', 20]] },
-  theatre:   { hum: 0,    wind: 0,    leaf: 0,    crowd: 0,    buzz: 0,    cricket: 0,    proj: .016, train: 0,  ev: [['film', 11]] },
-  office:    { hum: 0,    wind: 0,    leaf: 0,    crowd: 0,    buzz: 0,    cricket: 0,    proj: 0,   train: 0,   ev: [['type', 7], ['paper', 14], ['el', 30], ['tick', 1, true]] },
-  room:      { hum: 0,    wind: 0,    leaf: 0,    crowd: 0,    buzz: 0,    cricket: 0,    proj: 0,   train: 0,   ev: [['tick', 1, true], ['car', 26], ['paper', 17]] },
-  railroad:  { hum: 0,    wind: .030, leaf: .008, crowd: 0,    buzz: 0,    cricket: .007, proj: 0,   train: 0,   ev: [['whistleFar', 34]] },
-  country:   { hum: 0,    wind: .020, leaf: .020, crowd: 0,    buzz: 0,    cricket: .012, proj: 0,   train: 0,   ev: [['carFar', 50]] },
-  cityday:   { hum: 0,    wind: .010, leaf: 0,    crowd: .012, buzz: 0,    cricket: 0,    proj: 0,   train: 0,   ev: [['el', 26], ['steps', 12]] },
-  nightroom: { hum: 0,    wind: .008, leaf: 0,    crowd: 0,    buzz: 0,    cricket: 0,    proj: 0,   train: 0,   ev: [['pianoKey', 8], ['paper', 12], ['car', 20]] },
-  eltrain:   { hum: 0,    wind: 0,    leaf: 0,    crowd: 0,    buzz: 0,    cricket: 0,    proj: 0,   train: .018, ev: [['clack', 0.62, true]] },
-  morning:   { hum: 0,    wind: .012, leaf: 0,    crowd: 0,    buzz: 0,    cricket: 0,    proj: 0,   train: 0,   ev: [['bellFar', 44]] },
-  lobby:     { hum: 0,    wind: 0,    leaf: 0,    crowd: .006, buzz: 0,    cricket: 0,    proj: 0,   train: 0,   ev: [['tick', 1, true], ['paper', 12], ['ding', 36], ['chair', 30]] },
-  duskcity:  { hum: 0,    wind: .014, leaf: .008, crowd: 0,    buzz: 0,    cricket: .004, proj: 0,   train: 0,   ev: [['car', 18], ['steps', 26]] },
+  diner:     { hum: 0,    wind: 0,    leaf: 0,    crowd: 0,    buzz: 0,    cricket: 0,    proj: 0,   train: 0,   ev: [['cup', 28]] },
+  cafe:      { hum: 0,    wind: 0,    leaf: 0,    crowd: 0,    buzz: 0,    cricket: 0,    proj: 0,   train: 0,   ev: [['cup', 32], ['chair', 60]] },
+  nightcity: { hum: 0,    wind: .012, leaf: 0,    crowd: 0,    buzz: 0,    cricket: 0,    proj: 0,   train: 0,   ev: [] },
+  theatre:   { hum: 0,    wind: 0,    leaf: 0,    crowd: 0,    buzz: 0,    cricket: 0,    proj: 0,    train: 0,  ev: [] },
+  office:    { hum: 0,    wind: 0,    leaf: 0,    crowd: 0,    buzz: 0,    cricket: 0,    proj: 0,   train: 0,   ev: [['paper', 34]] },
+  room:      { hum: 0,    wind: 0,    leaf: 0,    crowd: 0,    buzz: 0,    cricket: 0,    proj: 0,   train: 0,   ev: [['paper', 40]] },
+  railroad:  { hum: 0,    wind: .030, leaf: .008, crowd: 0,    buzz: 0,    cricket: 0,    proj: 0,   train: 0,   ev: [] },
+  country:   { hum: 0,    wind: .020, leaf: .020, crowd: 0,    buzz: 0,    cricket: 0,    proj: 0,   train: 0,   ev: [] },
+  cityday:   { hum: 0,    wind: .010, leaf: 0,    crowd: 0,    buzz: 0,    cricket: 0,    proj: 0,   train: 0,   ev: [] },
+  nightroom: { hum: 0,    wind: .008, leaf: 0,    crowd: 0,    buzz: 0,    cricket: 0,    proj: 0,   train: 0,   ev: [['pianoKey', 22], ['paper', 36]] },
+  eltrain:   { hum: 0,    wind: 0,    leaf: 0,    crowd: 0,    buzz: 0,    cricket: 0,    proj: 0,   train: 0,    ev: [] },
+  morning:   { hum: 0,    wind: .012, leaf: 0,    crowd: 0,    buzz: 0,    cricket: 0,    proj: 0,   train: 0,   ev: [['bellFar', 90]] },
+  lobby:     { hum: 0,    wind: 0,    leaf: 0,    crowd: 0,    buzz: 0,    cricket: 0,    proj: 0,   train: 0,   ev: [['paper', 34], ['ding', 80], ['chair', 70]] },
+  duskcity:  { hum: 0,    wind: .014, leaf: .008, crowd: 0,    buzz: 0,    cricket: 0,    proj: 0,   train: 0,   ev: [] },
 };
 // 화음: [베이스 음, 피아노 화음(뿌리음을 뺀 재즈 보이싱), 선율이 고를 음들]
 const BARS = [
@@ -72,7 +73,7 @@ export class Sound {
     bp.type = 'bandpass'; bp.frequency.value = 1500; bp.Q.value = 3.2; bp2.type = 'peaking'; bp2.frequency.value = 2600; bp2.gain.value = 6; bp2.Q.value = 2;
     bp.connect(bp2).connect(g).connect(this.musicIn);
     const o = this._osc('sawtooth', f, t, dur + 0.25, bp, 1); o.frequency.setValueAtTime(f * 0.985, t); o.frequency.linearRampToValueAtTime(f, t + 0.08);
-    const vib = c.createOscillator(), vg = c.createGain(); vib.frequency.value = 5.2; vg.gain.setValueAtTime(0, t); vg.gain.setValueAtTime(0, t + dur * 0.45); vg.gain.linearRampToValueAtTime(14, t + dur); vib.connect(vg).connect(o.detune); vib.start(t); vib.stop(t + dur + 0.3);
+    const vib = c.createOscillator(), vg = c.createGain(); vib.frequency.value = 5.2; vg.gain.setValueAtTime(0, t); vg.gain.setValueAtTime(0, t + dur * 0.45); vg.gain.linearRampToValueAtTime(7, t + dur); vib.connect(vg).connect(o.detune); vib.start(t); vib.stop(t + dur + 0.3);
   }
   _music() {
     const c = this.ctx;
