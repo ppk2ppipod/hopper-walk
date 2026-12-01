@@ -146,6 +146,7 @@ async function init() {
     ui.scenes.appendChild(b);
   });
   applyScene(0);
+  player.h.root.visible = false;            // 타이틀의 카메라는 걷는 사람이 선 자리에 있다: 시작 전에는 몸을 숨긴다 (머리 속이 비치지 않게)
   window.__v = { player, state, npcs, cam, asmr, SCENES, goScene, setAsmr, W, renderer, rtOld, rt, post, skipPaint() { if (trans && trans.phase === 'out') applyScene(trans.next); trans = null; fadeV = 1; }, bench() { const gl = renderer.getContext(), px = new Uint8Array(4), t0 = performance.now(); for (let i = 0; i < 8; i++) { renderer.setRenderTarget(rt); renderer.render(scene, camera); renderer.setRenderTarget(null); renderer.render(post.scene, post.cam); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); } return { ms: (performance.now() - t0) / 8, tris: renderer.info.render.triangles, size: [rt.width, rt.height] }; } };
   resize();
   ui.startMsg.textContent = TV ? '곧 시작합니다 · 리모컨 확인(OK) 버튼을 누르면 소리가 켜집니다' : '곧 시작합니다 · 화면을 누르면 바로 들어갑니다';
