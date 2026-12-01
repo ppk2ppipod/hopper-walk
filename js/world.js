@@ -352,11 +352,12 @@ export function buildWorld(scene, opt = {}) {
   });
 
   // ============ 7. 밤의 그림자 ============
+  // 원작(동판화): 높은 곳에서 가파르게 내려다본 밤의 모퉁이. 모퉁이를 감싼 상자 간판의 가게, 그 앞 가로등 기둥의 길고 굵은 그림자가
+  // 보도를 비스듬히 가로지르고, 둥글게 휜 연석 안쪽으로 한 남자가 홀로 걸어간다.
   set(7, k => {
     NIGHT(k);
-    k.col(4, 30, -30, -4, 12); k.col(3.2, 3.4, -1.8, -1.6, 7); k.col(-40, -12, -30, -6, 10);
-    k.col(-9, -1, 13, 17, 9, { nocam: true });            // 내려다보는 자리 (맞은편 건물 위층)
-    baked(k, 'assets/nightshadows.glb?v=1', { figs: [['walker', 90, 'walk']], walkers: [['walker', [[-14, 1.2], [1.6, 0.6]], 0.5, 4]], walkShadow: { lamp: [17, 5.5, 2.4], opacity: 0.6 }, flicker: 0 });
+    k.col(4, 30, -30, -4, 12); k.col(2.9, 3.1, 2.3, 2.5, 7); k.col(-40, -12, -30, -6, 10);
+    baked(k, 'assets/nightshadows.glb?v=2', { figs: [['walker', -115, 'walk']], walkers: [['walker', [[5.5, 2.0], [-0.5, 4.6]], 0.5, 4]], walkShadow: { lamp: [-14, 6.5, 2], opacity: 0.6 }, flicker: 0 });
   });
 
   // ============ 8. 밤의 기차 (철길의 노을) ============
