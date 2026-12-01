@@ -102,7 +102,7 @@ const SC = (i, name, sub, o) => ({
   tour: o.tour.map(t => ({ p: at(i, t[0], t[1]), look: L3(i, t[2], t[3], t[4]), h: t[5] ?? 1.6, fov: t[6] ?? 52, wait: 10 })),
 });
 const SCENES = [
-  SC(0, '밤을 지새우는 사람들', 'Nighthawks · 1942', { sky: NIGHTSKY, amb: 'diner', b: [-10.5, 20, 3.6, 15], oil: { sat: 0.9, gain: 0.98, lift: [0.006, 0.016, 0.014] }, tour: [[-6.0, 7.4, 2.6, 1.9, -3.4, 1.7, 42], [-5.5, 7.8, 2.8, 1.9, -3.4, 1.7, 42], [-6.6, 7.0, 2.4, 1.9, -3.4, 1.7, 42]] }),
+  SC(0, '밤을 지새우는 사람들', 'Nighthawks · 1942', { sky: NIGHTSKY, amb: 'diner', b: [-10.5, 20, 3.6, 15], oil: { sat: 0.9, gain: 0.98, lift: [0.006, 0.016, 0.014] }, tour: [[-5.2, 9.0, 1.4, 1.9, -3.6, 1.7, 44], [-4.8, 9.4, 1.6, 1.9, -3.6, 1.7, 44], [-5.7, 8.6, 1.2, 1.9, -3.6, 1.7, 44]] }),
   SC(1, '오토맷', 'Automat · 1927', { sky: NIGHTSKY, amb: 'cafe', b: [-5.5, 5.5, -4.2, 4.5], oil: { sat: 0.86, gain: 0.98, lift: [0.016, 0.012, 0.006] }, tour: [[0.55, 2.0, 0.25, 1.12, -2.7, 1.45, 42], [0.3, 2.2, 0.25, 1.12, -2.7, 1.45, 42], [0.85, 1.8, 0.25, 1.12, -2.7, 1.45, 42]] }),
   SC(2, '밤의 창문', 'Night Windows · 1928', { sky: NIGHTSKY, amb: 'nightcity', b: [-14, 14, -1.3, 12], tour: [[2.4, 6.5, 0, 5.7, -3.6, 5.3, 46], [-3, 6.8, -0.5, 5.7, -3.6, 5.3, 46], [0.4, 5.6, 0.5, 5.8, -4, 5.1, 48]] }),
   SC(3, '뉴욕의 영화관', 'New York Movie · 1939', { sky: NIGHTSKY, amb: 'theatre', b: [-9.5, 4, -4.6, 4.6], tour: [[0.6, 3.8, 0.9, 2.2, -8], [1.8, 2.6, 3.8, 1.6, -2], [-3, 2.4, -5.5, 3.8, -14]] }),
@@ -642,8 +642,8 @@ function updateCamera(dt) {
   if (!state.started) {
     // 타이틀: 수련 연못 너머 일본식 다리를 바라보며 천천히 숨 쉬듯
     titleT += dt;
-    camera.position.set(S[0].x - 6.0 + Math.sin(titleT * 0.11) * 0.15, 1.7, S[0].z + 7.4 + Math.cos(titleT * 0.09) * 0.12);
-    camera.lookAt(S[0].x + 2.6, 1.9, S[0].z - 3.4);
+    camera.position.set(S[0].x - 5.2 + Math.sin(titleT * 0.11) * 0.15, 1.7, S[0].z + 9.0 + Math.cos(titleT * 0.09) * 0.12);
+    camera.lookAt(S[0].x + 1.4, 1.9, S[0].z - 3.6);
     return;
   }
   cam.dist += (cam.tdist - cam.dist) * Math.min(1, dt * 4);

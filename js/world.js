@@ -22,7 +22,7 @@ function paintTex(kind = 'paint') {
   x.lineCap = 'round';
   if (kind === 'wood') for (let i = 0; i < 150; i++) { const py = r() * 256, v = r() < 0.5 ? 255 : 150, a = 0.05 + r() * 0.09, w = 1 + r() * 3, wob = (r() - 0.5) * 8; wrap(() => { x.strokeStyle = `rgba(${v},${v},${v},${a})`; x.lineWidth = w; x.beginPath(); x.moveTo(-10, py); x.bezierCurveTo(80, py + wob, 170, py - wob, 266, py); x.stroke(); }); }
   else if (kind === 'stone') for (let i = 0; i < 900; i++) { const px = r() * 256, py = r() * 256, v = r() < 0.5 ? 255 : 150; x.fillStyle = `rgba(${v},${v},${v},${0.05 + r() * 0.1})`; x.beginPath(); x.arc(px, py, 0.6 + r() * 2.4, 0, 7); x.fill(); }
-  else for (let i = 0; i < 90; i++) { const px = r() * 256, py = r() * 256, an = (r() - 0.5) * 0.9, l = 30 + r() * 70, v = r() < 0.5 ? 255 : 190, a = 0.04 + r() * 0.05, w = 5 + r() * 9; wrap(() => { x.strokeStyle = `rgba(${v},${v},${v},${a})`; x.lineWidth = w; x.beginPath(); x.moveTo(px, py); x.lineTo(px + Math.cos(an) * l, py + Math.sin(an) * l); x.stroke(); }); }
+  else for (let i = 0; i < 90; i++) { const px = r() * 256, py = r() * 256, an = (r() - 0.5) * 0.9, l = 30 + r() * 70, v = r() < 0.5 ? 255 : 175, a = 0.06 + r() * 0.07, w = 5 + r() * 9; wrap(() => { x.strokeStyle = `rgba(${v},${v},${v},${a})`; x.lineWidth = w; x.beginPath(); x.moveTo(px, py); x.lineTo(px + Math.cos(an) * l, py + Math.sin(an) * l); x.stroke(); }); }
   const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
   return (_tex[kind] = t);
 }
@@ -129,7 +129,7 @@ export function buildWorld(scene, opt = {}) {
     k.solid = (m, x0, x1, y0, y1, z0, z1) => { k.b(m, x0, x1, y0, y1, z0, z1); k.col(x0, x1, z0, z1, y1, y0 > 0.5 ? { bottom: y0 } : null); };
     fn(k); B.build(g); g.visible = false; root.add(g); W.groups['s' + i] = g;
   };
-  const ground = (k, m, R = 160) => k.b(m, -R, R, -0.6, 0, -R, R);
+  const ground = (k, m, R = 160) => k.b(m, -R, R, -0.6, -0.05, -R, R);
   // 벽면에 늘어선 창. axis 'x': x축을 따라 늘어서고 벽면은 z=at / 'z': z축을 따라 늘어서고 벽면은 x=at. dir: 바깥쪽(+1/-1)
   const wins = (k, axis, at, dir, a0, a1, y, n, w, h, o = {}) => {
     const step = (a1 - a0) / n, trim = o.trim || M.stone;
@@ -184,30 +184,39 @@ export function buildWorld(scene, opt = {}) {
   // 왼쪽에 등을 보인 남자, 가운데 나란히 앉은 남녀, 그 오른쪽에 몸을 숙인 점원, 뒷벽의 커피 통 둘과 누런 문.
   set(0, k => {
     NIGHT(k);
-    k.b(mat('#7d9482', 'stone'), -11, 30, 0, 0.14, -10.5, 3.3); k.col(-11, 30, -10.5, 3.3, 0.14);
+    // 보도: 모퉁이에서 둥글게 돈다 (연석은 한 톤 어둡게)
+    const walk = mat('#7d9482', 'stone'), curb = mat('#566a5e', 'stone');
+    k.b(walk, -8, 30, 0, 0.14, -10.5, 3.3); k.b(walk, -11, -8, 0, 0.14, -10.5, 0.3); k.b(curb, -8, 30, 0, 0.13, 3.3, 3.42); k.b(curb, -11.12, -11, 0, 0.13, -10.5, 0.3);
+    for (let i = 0; i < 8; i++) { const a0 = Math.PI / 2 + i * Math.PI / 16, a1 = a0 + Math.PI / 16, P0 = [-8 + 3 * Math.cos(a0), 0.3 + 3 * Math.sin(a0)], P1 = [-8 + 3 * Math.cos(a1), 0.3 + 3 * Math.sin(a1)], Q0 = [-8 + 3.12 * Math.cos(a0), 0.3 + 3.12 * Math.sin(a0)], Q1 = [-8 + 3.12 * Math.cos(a1), 0.3 + 3.12 * Math.sin(a1)];
+      k.t(walk, [-8, 0.14, 0.3], [P0[0], 0.14, P0[1]], [P1[0], 0.14, P1[1]]); k.q(walk, [P0[0], 0, P0[1]], [P1[0], 0, P1[1]], [P1[0], 0.14, P1[1]], [P0[0], 0.14, P0[1]]); k.q(curb, [P0[0], 0.13, P0[1]], [P1[0], 0.13, P1[1]], [Q1[0], 0.13, Q1[1]], [Q0[0], 0.13, Q0[1]]); k.q(curb, [Q0[0], 0, Q0[1]], [Q1[0], 0, Q1[1]], [Q1[0], 0.13, Q1[1]], [Q0[0], 0.13, Q0[1]]); }
+    k.col(-11, 30, -10.5, 3.3, 0.14);
     const y0 = 0.14, cx = -4, cz = -2.2, R = 2.2, out = [[12, 0], [cx, 0]];
     for (let i = 1; i <= 10; i++) { const a = (90 + i * 15.5) * Math.PI / 180; out.push([cx + R * Math.cos(a), cz + R * Math.sin(a)]); }
     out.push([1.5, -6.6], [12, -6.6]);
-    const tile = mat('#3a6654', 'stone'), fas = mat('#2c5446', 'paint'), wallY = lit('#dccf7e', 'paint');
+    const tile = mat('#3a6654', 'stone'), fas = mat('#2c5446', 'paint'), wallY = lit('#d2bf62', 'paint');
     const glass = new THREE.MeshBasicMaterial({ color: 0x9fc4b4, transparent: true, opacity: 0.07, depthWrite: false, side: THREE.DoubleSide });
     out.forEach((p, i) => {
       const q = out[i + 1]; if (!q) return; const last = i === out.length - 2;
       const Q = (m, ya, yb) => k.q(m, [p[0], ya, p[1]], [q[0], ya, q[1]], [q[0], yb, q[1]], [p[0], yb, p[1]]);
       if (last) Q(wallY, y0, 3.3); else { Q(tile, y0, 0.95); Q(glass, 0.95, 3.3); k.q(mat('#3a6252', 'stone'), [p[0], 0.95, p[1]], [q[0], 0.95, q[1]], [q[0], 1.0, q[1]], [p[0], 1.0, p[1]]); }
-      Q(fas, 3.3, 4.5);
+      Q(fas, 3.3, 4.12); if (!last) k.q(mat('#a89c68', 'paint'), [p[0], 3.3, p[1]], [q[0], 3.3, q[1]], [q[0], 3.37, q[1]], [p[0], 3.37, p[1]]);
     });
+    // 유리에 비친 옅은 빛줄기
+    { const c = document.createElement('canvas'); c.width = 64; c.height = 64; const g = c.getContext('2d'), gr = g.createLinearGradient(0, 64, 64, 0); gr.addColorStop(0.2, 'rgba(255,255,255,0)'); gr.addColorStop(0.48, 'rgba(255,255,255,1)'); gr.addColorStop(0.56, 'rgba(255,255,255,0.25)'); gr.addColorStop(0.8, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
+      const rm = new THREE.MeshBasicMaterial({ color: 0xcfe2d6, alphaMap: new THREE.CanvasTexture(c), transparent: true, opacity: 0.045, depthWrite: false });
+      for (const [x, w] of [[-1.2, 3.4], [6.7, 3.0], [10.6, 2.2]]) { const pl = k.mesh(new THREE.PlaneGeometry(w, 2.3), rm, x, 2.13, 0.02); pl.castShadow = false; } }
     // 바닥·천장·지붕: 윤곽을 따라
     const cen = [6, -3.3], ring = out.concat([[12, 0]]);
-    for (let i = 0; i < ring.length - 1; i++) { const a = ring[i], b = ring[i + 1]; for (const [yy, m] of [[y0 + 0.02, lit('#77805f', 'stone')], [3.3, lit('#d8d2a4', 'paint')], [4.5, mat('#162a24', 'paint')]]) k.t(m, [cen[0], yy, cen[1]], [a[0], yy, a[1]], [b[0], yy, b[1]]); }
-    k.b(fas, 12, 12.2, y0, 4.5, -6.6, 0); k.b(mat('#162a24'), 1.5, 12.2, y0, 4.5, -6.9, -6.6);
+    for (let i = 0; i < ring.length - 1; i++) { const a = ring[i], b = ring[i + 1]; for (const [yy, m] of [[y0 + 0.02, lit('#77805f', 'stone')], [3.3, lit('#cdc48a', 'paint')], [4.12, mat('#162a24', 'paint')]]) k.t(m, [cen[0], yy, cen[1]], [a[0], yy, a[1]], [b[0], yy, b[1]]); }
+    k.b(fas, 12, 12.2, y0, 4.12, -6.6, 0); k.b(mat('#162a24'), 1.5, 12.2, y0, 4.12, -6.9, -6.6);
     for (const [x, z] of [[4.3, 0], [9.2, 0], [cx, 0], [out[11][0], out[11][1]]]) k.b(fas, x - 0.05, x + 0.05, 0.95, 3.3, z - 0.05, z + 0.05);
-    k.col(-6.4, 12.2, -6.9, 0.12, 4.5);
+    k.col(-6.4, 12.2, -6.9, 0.12, 4.12);
     // 간판: 짙은 바탕에 누런 글씨 (읽히지 않는 붓글씨로)
     { const c = document.createElement('canvas'); c.width = 1024; c.height = 96; const g = c.getContext('2d'); g.fillStyle = '#1b3229'; g.fillRect(0, 0, 1024, 96); g.strokeStyle = '#cdbb72'; g.lineWidth = 3; g.strokeRect(8, 8, 1008, 80);
-      g.lineCap = 'round'; g.lineWidth = 7; let x = 70; let sd = 5; const rr = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+      g.lineCap = 'round'; g.lineWidth = 10; let x = 70; let sd = 5; const rr = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
       for (let i = 0; i < 9; i++) { const w = 46 + rr() * 26; g.beginPath(); g.moveTo(x, 66 - rr() * 8); g.bezierCurveTo(x + w * 0.2, 20 + rr() * 14, x + w * 0.7, 74 - rr() * 10, x + w, 30 + rr() * 20); g.stroke(); if (rr() < 0.5) { g.beginPath(); g.moveTo(x + w * 0.3, 48); g.lineTo(x + w * 0.8, 46); g.stroke(); } x += w + 18 + (i === 3 ? 60 : 0); }
       const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace; const sm = new THREE.MeshLambertMaterial({ map: tx, emissive: 0xffffff, emissiveMap: tx, emissiveIntensity: 0.12 });
-      const pl = k.mesh(new THREE.PlaneGeometry(8.6, 0.8), sm, 5.2, 3.9, 0.03); pl.castShadow = false; }
+      const pl = k.mesh(new THREE.PlaneGeometry(8.6, 0.62), sm, 5.4, 3.75, 0.03); pl.castShadow = false; }
     // 체리색 나무 카운터 (가운데가 빈 긴 고리), 둥근 의자
     const cw = lit('#7c3c22', 'wood'), ct = lit('#a2603a', 'wood');
     for (const [x0, x1, z0, z1] of [[-3.2, 10.4, -2.0, -1.4], [-0.6, 10.4, -4.6, -4.0], [-3.2, -2.6, -3.4, -2.0], [9.8, 10.4, -4.0, -2.0]]) { k.b(cw, x0, x1, y0, 1.08, z0, z1); k.b(ct, x0 - 0.07, x1 + 0.07, 1.08, 1.14, z0 - 0.07, z1 + 0.07); }
@@ -221,11 +230,11 @@ export function buildWorld(scene, opt = {}) {
     for (const [x, z] of [[1.6, -1.7], [7.2, -4.3]]) { k.b(lit('#b9bbb0'), x - 0.07, x + 0.07, 1.14, 1.3, z - 0.05, z + 0.05); cyl(k, lit('#d8d6c8'), x + 0.2, 1.14, z, 0.025, 0.1, 6); cyl(k, lit('#d8d6c8'), x + 0.28, 1.14, z + 0.04, 0.025, 0.1, 6); }
     k.light(3.4, 3.05, -3.0, '#f0edba', 170, 40); k.light(8.6, 3.05, -3.2, '#f0edba', 60, 22); k.light(-3, 3.0, -2.2, '#e6edc4', 55, 24);
     // 길 건너: 아래층은 텅 빈 진열창이 늘어선 짙은 가게들, 위층은 붉은 벽돌과 초록 차양 내린 창
-    k.b(mat('#4f6258', 'stone'), -60, 40, 0, 0.14, -34, -19.5);
-    const brick = mat('#8a3c2e', 'stone'), shop = mat('#2f5446', 'wood'), pane = mat('#16241f');
+    k.b(lit('#52685c', 'stone'), -60, 40, 0, 0.14, -34, -19.5);
+    const brick = lit('#7a3428', 'stone'), shop = lit('#2a4c40', 'wood'), pane = mat('#0f1a17');
     k.solid(brick, -52, 30, 4.3, 10.4, -32, -20); k.b(mat('#3a2620', 'stone'), -52.3, 30.3, 9.9, 10.4, -32.3, -19.7);
-    wins(k, 'x', -20, 1, -51, 29, 5.6, 22, 1.25, 2.3, { m: pane, trim: mat('#3a2a24', 'stone'), shade: i => (i * 5 + 1) % 4 ? [mat('#2f4a38'), [0.35, 0.5, 0.65][i % 3]] : null });
-    k.solid(shop, -52, 30, 0.14, 4.3, -32, -20); for (let x = -51; x < 29; x += 7.2) { k.b(pane, x + 0.5, x + 4.6, 0.95, 3.5, -20, -19.94); k.b(pane, x + 5.2, x + 6.5, 0.3, 3.3, -20, -19.94); k.b(mat('#2a4a3c', 'wood'), x + 0.3, x + 6.7, 3.6, 3.75, -20, -19.9); }
+    wins(k, 'x', -20, 1, -51, 29, 5.6, 22, 1.25, 2.3, { m: pane, trim: lit('#5a4034', 'stone'), shade: i => (i * 5 + 1) % 4 ? [lit('#3f6a4c'), [0.35, 0.5, 0.65][i % 3]] : null });
+    k.solid(shop, -52, 30, 0.14, 4.3, -32, -20); for (let x = -51; x < 29; x += 7.2) { k.b(pane, x + 0.5, x + 4.6, 0.95, 3.5, -20, -19.94); k.b(pane, x + 5.2, x + 6.5, 0.3, 3.3, -20, -19.94); k.b(lit('#3a6252', 'wood'), x + 0.3, x + 6.7, 3.6, 3.75, -20, -19.9); }
     k.solid(mat('#13201c'), 16, 60, 0, 13, -40, -9);
   });
 
@@ -235,7 +244,7 @@ export function buildWorld(scene, opt = {}) {
   set(1, k => {
     ground(k, M.dark);
     const wall = lit('#a8915a', 'paint');
-    room(k, -5.2, 5.2, -5, 3.6, 0, 3.7, { floor: lit('#3b2f24', 'wood'), ceil: lit('#d8cfa6', 'paint'), back: wall, left: lit('#9a8552', 'paint'), right: lit('#a08a56', 'paint'), front: lit('#8a7648', 'paint') });
+    room(k, -5.2, 5.2, -5, 3.6, 0, 3.7, { floor: lit('#6a5238', 'wood'), ceil: lit('#d8cfa6', 'paint'), back: wall, left: lit('#9a8552', 'paint'), right: lit('#a08a56', 'paint'), front: lit('#8a7648', 'paint') });
     // 검은 창과 누런 창턱
     k.b(lum('#0a0d10'), -4.8, 4.8, 1.02, 3.5, -5.02, -4.97); k.b(lit('#6c5a36', 'wood'), -4.95, 4.95, 0.9, 1.02, -5.02, -4.72); k.b(lit('#6c5a36', 'wood'), -4.95, 4.95, 3.5, 3.62, -5.02, -4.92);
     for (const x of [-4.86, 4.8]) k.b(lit('#6c5a36', 'wood'), x, x + 0.08, 1.02, 3.5, -5.02, -4.92);

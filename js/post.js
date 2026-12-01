@@ -138,7 +138,7 @@ export function makePost(opt = {}) {
         float L=lum(col);
         col*=1.0+(wash-0.5)*mix(0.26,0.09,uOil);
         // 유화: 넓은 붓으로 한 방향씩 눌러 바른 결 (세계에 고정, 아주 옅게)
-        if(dist<420.0){ float br=mix(an(wp*2.4,vec3(0.22,1.0,0.5)), an(wp*2.4+5.0,vec3(1.0,0.26,0.5)), smoothstep(0.35,0.65,n3(wp*0.19+3.0))); col*=1.0+(br-0.5)*0.12*uOil; }                                              // 물이 많았던 곳과 적었던 곳
+        if(dist<420.0){ float br=mix(an(wp*2.4,vec3(0.22,1.0,0.5)), an(wp*2.4+5.0,vec3(1.0,0.26,0.5)), smoothstep(0.35,0.65,n3(wp*0.19+3.0))); col*=1.0+(br-0.5)*0.18*uOil; }                                              // 물이 많았던 곳과 적었던 곳
         col*=1.0-(gran-0.5)*0.14*(1.0-L)*(1.0-uOil*0.7);                                      // 가라앉은 안료 알갱이 (짙은 색에서 더 보인다)
         // 눈이 편한 색: 채도를 낮추고, 검정은 남빛 회색으로 띄우고, 흰빛은 종이 색으로 가라앉힌다
         L=lum(col); col=mix(vec3(L),col,mix(0.80,uSat,uOil));
