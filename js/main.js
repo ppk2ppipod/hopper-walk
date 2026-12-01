@@ -145,7 +145,7 @@ async function init() {
     ui.scenes.appendChild(b);
   });
   applyScene(0);
-  window.__v = { player, state, npcs, cam, asmr, SCENES, goScene, setAsmr, W, renderer, skipPaint() { paintT = 1; post.mat.uniforms.uPaint.value = 1; }, bench() { const gl = renderer.getContext(), px = new Uint8Array(4), t0 = performance.now(); for (let i = 0; i < 8; i++) { renderer.setRenderTarget(rt); renderer.render(scene, camera); renderer.setRenderTarget(null); renderer.render(post.scene, post.cam); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); } return { ms: (performance.now() - t0) / 8, tris: renderer.info.render.triangles, size: [rt.width, rt.height] }; } };
+  window.__v = { player, state, npcs, cam, asmr, SCENES, goScene, setAsmr, W, renderer, rtOld, rt, post, skipPaint() { paintT = 1; post.mat.uniforms.uPaint.value = 1; }, bench() { const gl = renderer.getContext(), px = new Uint8Array(4), t0 = performance.now(); for (let i = 0; i < 8; i++) { renderer.setRenderTarget(rt); renderer.render(scene, camera); renderer.setRenderTarget(null); renderer.render(post.scene, post.cam); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); } return { ms: (performance.now() - t0) / 8, tris: renderer.info.render.triangles, size: [rt.width, rt.height] }; } };
   resize();
   ui.startMsg.textContent = TV ? '곧 시작합니다 · 리모컨 확인(OK) 버튼을 누르면 소리가 켜집니다' : '곧 시작합니다 · 화면을 누르면 바로 들어갑니다';
   ui.start.classList.add('ready');
@@ -681,7 +681,7 @@ function loop(tm) {
   sky.mesh.position.copy(camera.position);
   sky.mat.uniforms.uTime.value = now;
   post.mat.uniforms.uTime.value = now;
-  if (paintT < 1) { paintT = Math.min(1, paintT + dt / 2.4); post.mat.uniforms.uPaint.value = paintT; }
+  if (paintT < 1) { paintT = Math.min(1, paintT + dt / 3.2); post.mat.uniforms.uPaint.value = paintT; }
   post.mat.uniforms.uNear.value = camera.near; post.mat.uniforms.uFar.value = camera.far;
   camera.updateMatrixWorld();
   post.mat.uniforms.uInvProj.value.copy(camera.projectionMatrixInverse); post.mat.uniforms.uCamW.value.copy(camera.matrixWorld); post.mat.uniforms.uCamPos.value.copy(camera.position);

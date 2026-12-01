@@ -31,6 +31,7 @@ export function makePost(opt = {}) {
       // 그림 전환 (모두 붓으로 덧칠하는 방식, 매번 무작위로 하나)
       float paintMask(vec2 uv){
         if(uPaint>=1.0) return 1.0;
+        return smoothstep(0.0,1.0,uPaint);   // 호퍼: 그림 전환은 조용한 디졸브 하나로
         float asp=uRes.x/uRes.y, sd=uPaintSeed;
         vec2 p=vec2(uv.x*asp, 1.0-uv.y);
         if(uPaintMode<0.5){
