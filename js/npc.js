@@ -23,8 +23,6 @@ export const NPC_DEFS = [
   // 13. 뉴욕의 방
   // 14. 케이프 코드의 저녁
   // 15. 고가 열차의 밤
-  P('열차의 남자', suit('#26282e', '#2c2e32'), seat('el0'), ['…']),
-  P('열차의 여인', { dress: '#3a3a46', hat: 'bonnet', hatColor: '#4a3a40', hair: '#3a2a20', skin: '#f0c8a8' }, seat('el1'), ['…']),
   // 17. 호텔 로비
   P('앉아 있는 부인', { dress: '#a8322a', hat: 'bonnet', hatColor: '#2a3a5a', hair: '#c8c4b8', skin: '#eac8a8' }, seat('hl0'), ['차가 올 때가 됐는데…', '…']),
   P('서 있는 노신사', { coat: '#2a2c34', coatLong: true, pants: '#2a2c34', shirt: '#c4bda6', hair: '#c8c4b8', skin: '#e2b490' }, stand(17, -3.7, -3.3, 1.0), ['…', '시계만 자꾸 보게 되는군.']),

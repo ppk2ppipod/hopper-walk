@@ -412,23 +412,12 @@ export function buildWorld(scene, opt = {}) {
   // ============ 15. 밤의 다리 (고가 열차의 밤) ============
   set(15, k => {
     ground(k, M.dark);
-    const wl = lit('#b9b07c'), wd = lit('#7a6a3a');
-    k.b(lit('#5a3a22'), -1.5, 1.5, -0.1, 0, -10, 4); k.b(lit('#e6dfb4'), -1.5, 1.5, 2.5, 2.6, -10, 4);
-    for (const s of [-1, 1]) {
-      k.b(wl, s * 1.5, s * 1.6, 0, 1.15, -10, 4); k.b(wl, s * 1.5, s * 1.6, 2.1, 2.5, -10, 4); k.col(s * 1.5, s * 1.62, -10, 4, 2.6);
-      for (let z = -10; z < 4; z += 1.4) { k.b(wl, s * 1.5, s * 1.6, 1.15, 2.1, z, z + 0.22); k.b(lum('#0b1014'), s * 1.56, s * 1.6, 1.15, 2.1, z + 0.22, z + 1.4); k.b(lit('#4a6a52'), s * 1.5, s * 1.54, 1.75, 2.1, z + 0.22, z + 1.4); }
-      // 벽을 따라 길게 놓인 등나무 의자
-      k.b(lit('#c9a650'), s * 0.92, s * 1.5, 0.38, 0.47, -9.6, 3.2); k.b(lit('#b8943f'), s * 1.36, s * 1.5, 0.47, 1.1, -9.6, 3.2); k.b(wd, s * 0.95, s * 1.5, 0, 0.38, -9.6, 3.2); k.col(s * 0.92, s * 1.5, -9.6, 3.2, 0.5);
-      for (let z = -8; z < 3; z += 2.2) { k.b(lit('#8a8a80'), s * 0.6, s * 0.63, 0, 2.5, z, z + 0.03); k.b(lit('#3a2c20'), s * 0.5, s * 0.53, 1.9, 2.2, z + 1.1, z + 1.14); }
-    }
-    k.b(wl, -1.5, 1.5, 0, 2.5, -10.1, -10); k.b(lit('#3a2c20'), -0.4, 0.4, 0, 2.05, -10, -9.95); k.b(lit('#0b1014'), -0.28, 0.28, 1.1, 1.9, -9.95, -9.93); k.col(-1.5, 1.5, -10.1, -10, 2.6);
-    k.b(wl, -1.5, 1.5, 0, 2.5, 4, 4.1); k.col(-1.5, 1.5, 4, 4.1, 2.6, { nocam: true });
-    for (let z = -8.5; z < 3.5; z += 2.4) ball(k, glow('#fff0c0'), 0, 2.44, z, 0.1);
-    k.seat('el0', -1.14, -5.0, Math.PI / 2, 0.5); k.seat('el1', -1.14, -5.6, Math.PI / 2, 0.5);
+    for (const s of [-1, 1]) { k.col(Math.min(s * 1.5, s * 1.62), Math.max(s * 1.5, s * 1.62), -10, 4, 2.6); k.col(Math.min(s * 0.92, s * 1.5), Math.max(s * 0.92, s * 1.5), -9.6, 3.2, 0.5); }
+    k.col(-1.5, 1.5, -10.1, -10, 2.6); k.col(-1.5, 1.5, 4, 4.1, 2.6, { nocam: true });
     // 창밖으로 스쳐 가는 도시의 불빛
-    const dots = []; for (let i = 0; i < 26; i++) { const s = i % 2 ? 1 : -1, m = k.mesh(new THREE.BoxGeometry(0.02, 0.1 + r() * 0.25, 0.14 + r() * 0.4), glow(i % 3 ? '#f2d890' : '#d8e0e8'), s * 1.62, 1.3 + r() * 0.7, 0); m.castShadow = false; dots.push({ m, o: r(), v: 0.5 + r() * 0.6 }); }
+    const dots = []; for (let i = 0; i < 26; i++) { const s = i % 2 ? 1 : -1, m = k.mesh(new THREE.BoxGeometry(0.02, 0.1 + r() * 0.25, 0.14 + r() * 0.4), glow(i % 3 ? '#f2d890' : '#d8e0e8'), s * 1.66, 1.3 + r() * 0.7, 0); m.castShadow = false; dots.push({ m, o: r(), v: 0.5 + r() * 0.6 }); }
     k.anim((dt, t) => { for (const d of dots) d.m.position.z = k.o.z - 10 + ((t * d.v * 3 + d.o * 14) % 14); });
-    k.light(0, 2.2, -4, '#fff0c0', 14, 9); k.light(0, 2.2, 1, '#fff0c0', 8, 7);
+    baked(k, 'assets/eltrain.glb?v=1', { figs: [['man', 118, 'read'], ['woman', 78, 'cup']], flicker: 0.01 });
   });
 
   // ============ 16. 조용한 거리 (일요일 이른 아침) ============
