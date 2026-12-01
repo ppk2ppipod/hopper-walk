@@ -29,7 +29,9 @@ const cache = new Map();
 // 빛을 받는 면 (낮의 햇빛, 밤의 가로등)
 export const mat = hex => { const k = 'm' + hex; if (!cache.has(k)) { const m = new THREE.MeshLambertMaterial({ color: hex, map: paintTex(), side: THREE.DoubleSide }); m.shadowSide = THREE.DoubleSide; cache.set(k, m); } return cache.get(k); };
 // 스스로 빛나는 면 (불 켜진 실내의 벽·천장·전등갓)
-export const lit = hex => { const k = 'l' + hex; if (!cache.has(k)) cache.set(k, new THREE.MeshBasicMaterial({ color: hex, map: paintTex(), side: THREE.DoubleSide })); return cache.get(k); };
+export const lit = hex => { const k = 'l' + hex; if (!cache.has(k)) { const m = new THREE.MeshLambertMaterial({ color: hex, emissive: hex, emissiveIntensity: 0.2, map: paintTex(), emissiveMap: paintTex(), side: THREE.DoubleSide }); m.shadowSide = THREE.DoubleSide; cache.set(k, m); } return cache.get(k); };
+// 빛 그 자체인 면 (영화 화면, 멀리서 본 불 켜진 창)
+export const lum = hex => { const k = 'u' + hex; if (!cache.has(k)) cache.set(k, new THREE.MeshBasicMaterial({ color: hex, map: paintTex(), side: THREE.DoubleSide })); return cache.get(k); };
 
 class Builder {
   constructor() { this.b = new Map(); }
@@ -42,6 +44,8 @@ class Builder {
   build(group) {
     for (const [m, arr] of this.b) {
       const pos = new Float32Array(arr), uv = new Float32Array(pos.length / 3 * 2);
+      for (let i = 0; i < pos.length; i += 3) { const x = pos[i], y = pos[i + 1], z = pos[i + 2], w = 0.022;
+        pos[i] += w * (Math.sin(y * 1.9 + z * 1.3) + 0.6 * Math.sin(z * 3.1 + y * 0.7)); pos[i + 1] += w * 0.8 * (Math.sin(x * 1.7 + z * 2.3) + 0.5 * Math.sin(x * 3.7)); pos[i + 2] += w * (Math.sin(y * 2.1 + x * 1.1) + 0.6 * Math.sin(x * 2.9 - y * 0.9)); }
       for (let t = 0; t < pos.length; t += 9) {
         const ux = pos[t + 3] - pos[t], uy = pos[t + 4] - pos[t + 1], uz = pos[t + 5] - pos[t + 2], vx = pos[t + 6] - pos[t], vy = pos[t + 7] - pos[t + 1], vz = pos[t + 8] - pos[t + 2];
         const nx = Math.abs(uy * vz - uz * vy), ny = Math.abs(uz * vx - ux * vz), nz = Math.abs(ux * vy - uy * vx);
@@ -107,18 +111,18 @@ export function buildWorld(scene, opt = {}) {
   const glow = hex => { const k = 'g' + hex; if (!cache.has(k)) cache.set(k, new THREE.MeshBasicMaterial({ color: new THREE.Color(hex).multiplyScalar(1.6) })); return cache.get(k); };
 
   // ---------- 무대 짓는 도구 ----------
-  const set = (i, fn) => {
-    const o = S[i], g = new THREE.Group(), B = new Builder();
+  const set = (i, fn, mir) => {
+    const o = S[i], g = new THREE.Group(), B = new Builder(), sx = mir ? -1 : 1;
     const k = {
       i, o, g, B,
-      b: (m, x0, x1, y0, y1, z0, z1) => B.box(m, o.x + Math.min(x0, x1), o.x + Math.max(x0, x1), y0, y1, o.z + Math.min(z0, z1), o.z + Math.max(z0, z1)),
-      bt: (m, cx, cz, th, x0, x1, y0, y1, z0, z1) => B.box(m, x0, x1, y0, y1, z0, z1, rotT(o.x + cx, o.z + cz, th)),
-      q: (m, a, b, c, d) => B.quad(m, ...[a, b, c, d].map(p => [o.x + p[0], p[1], o.z + p[2]])),
-      t: (m, a, b, c) => B.tri(m, ...[a, b, c].map(p => [o.x + p[0], p[1], o.z + p[2]])),
-      col: (x0, x1, z0, z1, top = 12, extra) => addCol({ x0: o.x + Math.min(x0, x1), x1: o.x + Math.max(x0, x1), z0: o.z + Math.min(z0, z1), z1: o.z + Math.max(z0, z1), top, ...extra }),
-      mesh: (geo, m, x, y, z) => { const me = new THREE.Mesh(geo, m); me.position.set(o.x + x, y, o.z + z); me.castShadow = !m.isMeshBasicMaterial; me.receiveShadow = true; g.add(me); return me; },
-      seat: (id, x, z, th, y = 0.5) => { W.seats[id] = { id, x: o.x + x, z: o.z + z, y, th, kind: 'chair' }; },
-      light: (x, y, z, hex, int, dist) => { (W.setLights[i] = W.setLights[i] || []).push([o.x + x, y, o.z + z, hex, int, dist]); },
+      b: (m, x0, x1, y0, y1, z0, z1) => B.box(m, o.x + Math.min(x0 * sx, x1 * sx), o.x + Math.max(x0 * sx, x1 * sx), y0, y1, o.z + Math.min(z0, z1), o.z + Math.max(z0, z1)),
+      bt: (m, cx, cz, th, x0, x1, y0, y1, z0, z1) => B.box(m, x0, x1, y0, y1, z0, z1, rotT(o.x + cx * sx, o.z + cz, th * sx)),
+      q: (m, a, b, c, d) => B.quad(m, ...[a, b, c, d].map(p => [o.x + p[0] * sx, p[1], o.z + p[2]])),
+      t: (m, a, b, c) => B.tri(m, ...[a, b, c].map(p => [o.x + p[0] * sx, p[1], o.z + p[2]])),
+      col: (x0, x1, z0, z1, top = 12, extra) => addCol({ x0: o.x + Math.min(x0 * sx, x1 * sx), x1: o.x + Math.max(x0 * sx, x1 * sx), z0: o.z + Math.min(z0, z1), z1: o.z + Math.max(z0, z1), top, ...extra }),
+      mesh: (geo, m, x, y, z) => { const me = new THREE.Mesh(geo, m); me.position.set(o.x + x * sx, y, o.z + z); me.castShadow = !m.isMeshBasicMaterial; me.receiveShadow = true; g.add(me); return me; },
+      seat: (id, x, z, th, y = 0.5) => { W.seats[id] = { id, x: o.x + x * sx, z: o.z + z, y, th: th * sx, kind: 'chair' }; },
+      light: (x, y, z, hex, int, dist) => { (W.setLights[i] = W.setLights[i] || []).push([o.x + x * sx, y, o.z + z, hex, int, dist]); },
       anim: f => W.anim.push((dt, t) => { if (g.visible) f(dt, t); }),
     };
     k.solid = (m, x0, x1, y0, y1, z0, z1) => { k.b(m, x0, x1, y0, y1, z0, z1); k.col(x0, x1, z0, z1, y1, y0 > 0.5 ? { bottom: y0 } : null); };
@@ -188,32 +192,32 @@ export function buildWorld(scene, opt = {}) {
     k.col(-10, 4, -0.1, 0.1, 4.4); k.col(4, 6.1, -2, 0.1, 4.4); k.col(5.9, 6.1, -7, -2, 4.4); k.col(-10.2, -10, -7, 0, 4.4);
     // 실내: 형광등 불빛에 잠긴 노란 벽과 천장
     k.b(lit('#ece3a0'), -10, 6, y0, 3.3, -7.2, -7); k.col(-10, 6, -7.2, -7, 4.4); k.b(lit('#f6f1c4'), -10, 6, 3.3, 3.36, -7, 0); k.b(lit('#8f9a78'), -10, 6, y0, y0 + 0.03, -7, 0);
-    k.b(lit('#c98a3a'), 2.6, 3.9, y0, 2.5, -7.02, -6.95); k.b(lit('#f0e6b0'), 2.9, 3.6, 1.4, 2.2, -6.97, -6.93);                // 주방 문
+    k.b(lit('#c98a3a'), -8.6, -7.3, y0, 2.5, -7.02, -6.95); k.b(lit('#f0e6b0'), -8.3, -7.6, 1.4, 2.2, -6.97, -6.93);                // 주방 문
     // 삼각형에 가까운 긴 카운터 (체리색 나무)
     const cw = lit('#8a4426'), ct = lit('#b0683a');
     for (const [x0, x1, z0, z1] of [[-8.6, 3.2, -1.9, -1.3], [-8.6, 3.2, -5.2, -4.6], [2.6, 3.2, -4.6, -1.9]]) { k.b(cw, x0, x1, y0, 1.12, z0, z1); k.b(ct, x0 - 0.06, x1 + 0.06, 1.12, 1.18, z0 - 0.06, z1 + 0.06); k.col(x0, x1, z0, z1, 1.2); }
-    for (const [x, z] of [[-7, -0.75], [-5.4, -0.75], [-3.8, -0.75], [-2.2, -0.75], [-0.6, -0.75], [1, -0.75], [-6, -5.75], [-4, -5.75], [-2, -5.75], [0.2, -5.75], [1.3, -5.75], [3.9, -3.2]]) { cyl(k, lit('#6a5a3a'), x, y0, z, 0.05, 0.62, 8); cyl(k, lit('#a85a32'), x, y0 + 0.62, z, 0.19, 0.07, 14); }
-    k.seat('nh0', -3.8, -0.75, Math.PI, y0 + 0.7); k.seat('nh1', 0.2, -5.75, 0, y0 + 0.7); k.seat('nh2', 1.3, -5.75, 0, y0 + 0.7);
-    for (const x of [-2.6, -1.8]) { cyl(k, lit('#b9bcae'), x, 1.18, -6.5, 0.26, 0.85, 14); cyl(k, lit('#8a8d80'), x, 2.03, -6.5, 0.12, 0.18, 10); } k.b(cw, -3.4, -1, y0, 1.18, -6.95, -6.1);
-    for (const [x, z] of [[-3.5, -1.6], [0.5, -4.9], [1.4, -4.9]]) cyl(k, lit('#f2f0e4'), x, 1.18, z, 0.05, 0.08, 8);
+    for (const [x, z] of [[-7, -0.75], [-5.4, -0.75], [-3.8, -0.75], [-2.2, -0.75], [-0.6, -0.75], [1, -0.75], [-6, -5.75], [-4.4, -5.75], [-3.3, -5.75], [-1.6, -5.75], [0.4, -5.75], [3.9, -3.2]]) { cyl(k, lit('#6a5a3a'), x, y0, z, 0.05, 0.62, 8); cyl(k, lit('#a85a32'), x, y0 + 0.62, z, 0.19, 0.07, 14); }
+    k.seat('nh0', 1, -0.75, Math.PI, y0 + 0.7); k.seat('nh1', -3.3, -5.75, 0, y0 + 0.7); k.seat('nh2', -4.4, -5.75, 0, y0 + 0.7);
+    for (const x of [-5.6, -4.8]) { cyl(k, lit('#b9bcae'), x, 1.18, -6.5, 0.26, 0.85, 14); cyl(k, lit('#8a8d80'), x, 2.03, -6.5, 0.12, 0.18, 10); } k.b(cw, -6.4, -4, y0, 1.18, -6.95, -6.1);
+    for (const [x, z] of [[1.2, -1.6], [-3.1, -4.9], [-4.2, -4.9]]) cyl(k, lit('#f2f0e4'), x, 1.18, z, 0.05, 0.08, 8);
     k.light(-2, 3.0, -3.4, '#f4f0b4', 150, 38); k.light(3, 3.0, 1.6, '#e8f0c0', 26, 16);
     // 길 건너 붉은 벽돌 건물: 어두운 가게 창, 위층의 초록 차양
     k.b(M.walkN, -40, 30, 0, 0.14, -30, -17); block(k, -34, 26, -30, -19, 9.4, M.brickN, 'z+', { y0: 5.2, floors: 1, bay: 3.4, ww: 1.3, wh: 2.2, win: M.winN, trim: M.stoneN, shade: i => i % 3 ? [mat('#2c4a3a'), 0.45] : null, corn: M.stoneN });
     for (let x = -32; x < 24; x += 6.4) { k.b(M.greenN, x, x + 5.8, 0.14, 4.2, -19, -18.9); k.b(M.winN, x + 0.5, x + 5.3, 0.9, 3.4, -18.9, -18.84); }
     block(k, 16, 40, -14, 6, 12, M.brickN, 'x- z+', { win: M.winN, trim: M.stoneN, corn: M.stoneN });
-  });
+  }, true);
 
   // ============ 1. 오토맷 ============
   set(1, k => {
     ground(k, M.dark);
     room(k, -6, 6, -5, 5, 0, 4, { floor: lit('#4a4030'), ceil: lit('#e9e0b4'), back: lit('#b9a66a'), left: lit('#a8945a'), right: lit('#b09c62'), front: lit('#9a8a56') });
     // 밤을 비추는 큰 창: 천장의 전등이 두 줄로 비쳐 어둠 속으로 멀어진다
-    k.b(lit('#0c1012'), -5, 5, 0.9, 3.7, -5.02, -4.96); k.b(lit('#6a5a34'), -5.15, 5.15, 0.74, 0.9, -5.02, -4.7); k.b(lit('#6a5a34'), -5.15, 5.15, 3.7, 3.84, -5.02, -4.9);
+    k.b(lum('#0c1012'), -5, 5, 0.9, 3.7, -5.02, -4.96); k.b(lit('#6a5a34'), -5.15, 5.15, 0.74, 0.9, -5.02, -4.7); k.b(lit('#6a5a34'), -5.15, 5.15, 3.7, 3.84, -5.02, -4.9);
     for (let i = 0; i < 7; i++) for (const s of [-1, 1]) { const f = i / 6, d = k.mesh(new THREE.CircleGeometry(0.2 - f * 0.11, 16), glow('#f3e6a0'), s * (1.5 - f * 1.05) + 0.5, 3.4 - f * 1.5, -4.94); d.castShadow = false; }
     for (const x of [-3, 0, 3]) for (const z of [-3, 0, 3]) ball(k, glow('#fff3c4'), x, 3.86, z, 0.2, 1, 0.5, 1);
     // 둥근 대리석 탁자, 의자 둘, 창턱의 과일 그릇, 왼쪽의 방열기
     cyl(k, lit('#ece8dc'), 0.3, 0.74, -1.6, 0.56, 0.05, 24); cyl(k, lit('#3a2c20'), 0.3, 0, -1.6, 0.06, 0.74, 8); cyl(k, lit('#3a2c20'), 0.3, 0, -1.6, 0.3, 0.05, 12); k.col(0, 0.6, -1.9, -1.3, 0.8);
-    chair(k, 0.3, -2.45, 0, lit('#4a2c1c'), 'au0'); chair(k, 1.25, -1.45, -Math.PI / 2, lit('#4a2c1c'));
+    chair(k, 0.3, -2.45, 0, lit('#4a2c1c'), 'au0'); chair(k, 1.1, -0.85, Math.PI + 0.35, lit('#4a2c1c'));
     cyl(k, lit('#f6f4ea'), 0.42, 0.79, -1.78, 0.045, 0.07, 10); cyl(k, lit('#f6f4ea'), 0.42, 0.79, -1.78, 0.09, 0.012, 12); cyl(k, lit('#f6f4ea'), -0.02, 0.79, -1.45, 0.1, 0.012, 12);
     ball(k, lit('#c8b070'), -1.6, 1.0, -4.82, 0.26, 1, 0.5, 1); for (const [a, b, c] of [[-1.7, '#c8402c', 0.1], [-1.5, '#d8a030', 0.09], [-1.6, '#b83a2a', 0.09]]) ball(k, lit(b), a, 1.14, -4.82 + (a + 1.6) * 0.3, c);
     for (let i = 0; i < 8; i++) k.b(lit('#5a5448'), -5.6 + i * 0.16, -5.5 + i * 0.16, 0.1, 0.8, -4.9, -4.7);
@@ -249,7 +253,7 @@ export function buildWorld(scene, opt = {}) {
     ground(k, M.dark);
     room(k, -10, 4.4, -15, 5, 0, 7, { floor: lit('#3a1c1c'), ceil: lit('#2a1a18'), back: lit('#24181a'), left: lit('#2c1c1c'), right: lit('#7a3a20'), front: lit('#2a1a1a') });
     // 스크린: 어둠 속에서 홀로 밝은 흑백 화면
-    k.b(lit('#c9cac2'), -9.2, -2, 2.2, 6.2, -14.98, -14.9); k.b(lit('#8a8c86'), -9.2, -5.5, 2.2, 3.8, -14.9, -14.88); k.b(lit('#e6e6de'), -4.6, -2.6, 3.6, 5.6, -14.9, -14.88);
+    k.b(lum('#c9cac2'), -9.2, -2, 2.2, 6.2, -14.98, -14.9); k.b(lum('#8a8c86'), -9.2, -5.5, 2.2, 3.8, -14.9, -14.88); k.b(lum('#e6e6de'), -4.6, -2.6, 3.6, 5.6, -14.9, -14.88);
     k.b(lit('#5a1c1c'), -9.8, -9.2, 0, 6.6, -14.9, -14.4); k.b(lit('#5a1c1c'), -2, -1.4, 0, 6.6, -14.9, -14.4); k.b(lit('#6a4a22'), -9.8, -1.4, 6.2, 6.7, -14.9, -14.4);
     for (let z = -11.4; z <= -1.2; z += 1.15) for (let x = -9.2; x < -2.2; x += 0.78) { k.b(lit('#5c1f1f'), x, x + 0.66, 0, 1.05, z - 0.1, z); k.b(lit('#4a1818'), x, x + 0.66, 0.42, 0.5, z, z + 0.5); }
     k.col(-9.3, -2.1, -11.6, -0.6, 1.1);
@@ -289,31 +293,41 @@ export function buildWorld(scene, opt = {}) {
   });
 
   // ============ 5. 뉴욕의 사무실 ============
+  // 원작: 천장 가까이에서 비스듬히 내려다본 좁은 사무실. 왼쪽 뒤 서류함 앞의 푸른 옷 여인, 가운데 큰 책상의 남자,
+  // 오른쪽 벽의 열린 창과 벽에 비친 네모난 가로등 빛, 왼쪽 아래의 타자기 책상, 초록 양탄자 위의 종이 한 장.
   set(5, k => {
     ground(k, M.dark);
-    room(k, -4.4, 4.4, -4, 4.6, 0, 3.6, { floor: lit('#3f6a4c'), ceil: lit('#e4dfc0'), back: lit('#d9d3a8'), left: lit('#c9c498'), right: lit('#cfc99e'), front: lit('#b9b48c') });
-    // 벽에 비친 비스듬한 빛 (창밖 가로등)
-    k.q(lit('#f0ecca'), [0.2, 0.9, -3.98], [3.6, 0.5, -3.98], [3.6, 3.0, -3.98], [0.2, 3.3, -3.98]);
-    // 오른쪽 벽의 창: 반쯤 내린 차양, 바깥은 밤
-    k.b(lit('#101820'), 4.38, 4.42, 1.0, 3.0, -1.6, 0.4); k.b(lit('#e6dca8'), 4.34, 4.38, 2.2, 3.0, -1.6, 0.4); k.b(lit('#8a7a4a'), 4.3, 4.42, 0.9, 1.0, -1.7, 0.5); k.b(lit('#3a3428'), 4.33, 4.35, 1.7, 2.2, -0.62, -0.58);
-    // 큰 책상(남자), 서류함(여자), 앞쪽의 타자기 책상, 문
-    k.solid(lit('#6a3a22'), 0.2, 2.9, 0, 0.82, -1.9, -0.7); k.b(lit('#7a4628'), 0.1, 3.0, 0.82, 0.88, -2.0, -0.6); k.b(lit('#f2efe2'), 0.9, 1.5, 0.88, 0.9, -1.5, -1.1); k.b(lit('#f2efe2'), 1.8, 2.3, 0.88, 0.9, -1.2, -0.85);
-    k.b(lit('#2f5a3c'), 2.4, 2.7, 0.88, 1.2, -1.75, -1.5); ball(k, glow('#e8f0b0'), 2.55, 1.28, -1.62, 0.16, 1.5, 0.5, 1);
-    chair(k, 1.5, -2.6, 0, lit('#3a2418'), 'of0');
-    k.solid(lit('#4a6e50'), -3.6, -2.5, 0, 1.6, -3.9, -3.1); for (const y of [0.42, 0.82, 1.22]) { k.b(lit('#3a5a40'), -3.55, -2.55, y - 0.02, y, -3.1, -3.08); k.b(lit('#c8b060'), -3.15, -2.95, y + 0.12, y + 0.17, -3.1, -3.06); }
-    k.solid(lit('#5a3420'), -2.6, -1.3, 0, 0.72, 1.2, 2.0); k.b(lit('#1c1c1c'), -2.2, -1.7, 0.72, 0.92, 1.4, 1.8); k.b(lit('#f2efe2'), -2.12, -1.78, 0.92, 1.12, 1.44, 1.46);
-    chair(k, -1.9, 2.7, Math.PI, lit('#3a2418'));
-    k.b(lit('#7a5630'), -4.38, -4.34, 0, 2.6, 0.6, 1.8); k.b(lit('#cfd6c6'), -4.34, -4.3, 1.1, 2.3, 0.8, 1.6);
-    k.q(lit('#f2efe2'), [0.3, 0.02, 0.2], [0.75, 0.02, 0.35], [0.65, 0.02, 0.7], [0.2, 0.02, 0.55]);
-    k.b(lit('#2a2420'), -4.2, -4.12, 0, 1.0, -2.2, -2.12); ball(k, glow('#fff4d0'), 0.6, 3.5, -0.4, 0.2, 1, 0.5, 1);
-    k.light(0.6, 3.1, -0.6, '#fff4d0', 24, 12);
+    const wall = lit('#d6d2b8');
+    room(k, -4.4, 4.4, -4, 4.6, 0, 4.4, { floor: lit('#3c6447'), ceil: lit('#cfcbb2'), back: wall, left: lit('#c8c4aa'), right: lit('#cdc9ae'), front: lit('#b8b49c') });
+    k.b(lit('#3a2c22'), -4.4, 4.4, 0, 0.16, -4, -3.95); k.b(lit('#3a2c22'), -4.4, -4.35, 0, 0.16, -4, 4.6); k.b(lit('#3a2c22'), 4.35, 4.4, 0, 0.16, -4, 4.6);
+    // 창으로 든 가로등 빛이 뒷벽에 만든 밝은 네모
+    k.q(lit('#f4f0d8'), [0.5, 0.75, -3.9], [3.5, 0.4, -3.9], [3.5, 2.9, -3.9], [0.5, 3.2, -3.9]);
+    // 오른쪽 벽의 창: 반쯤 올린 차양과 흔들리는 끈, 바깥은 밤
+    k.b(lum('#0e151c'), 4.36, 4.42, 0.95, 3.1, -2.4, -0.3); k.b(lit('#e2d8a6'), 4.3, 4.36, 2.3, 3.1, -2.4, -0.3); k.b(lit('#7a6a44'), 4.24, 4.42, 0.82, 0.95, -2.5, -0.2); k.b(lit('#7a6a44'), 4.3, 4.42, 0.95, 3.2, -2.5, -2.4); k.b(lit('#7a6a44'), 4.3, 4.42, 0.95, 3.2, -0.3, -0.2);
+    k.b(lit('#2a2620'), 4.3, 4.32, 1.55, 2.3, -1.37, -1.35); ball(k, lit('#2a2620'), 4.31, 1.5, -1.36, 0.045);
+    // 뒷벽 왼쪽의 짙은 초록 서류함: 서랍 하나가 열려 있다
+    k.solid(lit('#2f4a3a'), -2.5, -1.45, 0, 1.78, -3.95, -3.2); for (const y of [0.45, 0.89, 1.33]) k.b(lit('#22382c'), -2.46, -1.49, y - 0.02, y, -3.2, -3.18); for (const y of [0.22, 0.66, 1.56]) k.b(lit('#b8a058'), -2.08, -1.86, y, y + 0.05, -3.2, -3.16);
+    k.b(lit('#2f4a3a'), -2.46, -1.49, 0.91, 1.31, -3.2, -2.72); k.b(lit('#e8e4d0'), -2.4, -1.55, 1.2, 1.3, -3.15, -2.78);
+    // 가운데의 큰 책상: 초록 갓의 등, 서류, 전화기
+    k.solid(lit('#5e3620'), 0.3, 3.2, 0, 0.8, -2.35, -1.05); k.b(lit('#74462a'), 0.2, 3.3, 0.8, 0.87, -2.45, -0.95); k.b(lit('#3a2216'), 0.36, 3.14, 0.1, 0.72, -1.05, -1.02);
+    k.b(lit('#f0ecdc'), 1.0, 1.75, 0.87, 0.89, -1.9, -1.35); k.b(lit('#f0ecdc'), 2.0, 2.45, 0.87, 0.89, -1.5, -1.15); k.b(lit('#1c1a18'), 0.5, 0.85, 0.87, 0.99, -2.2, -1.9);
+    cyl(k, lit('#3a2c20'), 2.75, 0.87, -1.35, 0.025, 0.36, 6); ball(k, lit('#3a7a52'), 2.75, 1.3, -1.35, 0.2, 1.3, 0.55, 0.9); ball(k, glow('#f4f0b8'), 2.75, 1.22, -1.35, 0.1, 1.2, 0.3, 0.8);
+    chair(k, 1.75, -3.05, -0.25, lit('#3a2418'), 'of0');
+    // 앞쪽 왼편의 타자기 책상과 의자
+    k.solid(lit('#583420'), -2.6, -1.2, 0, 0.72, 0.5, 1.35); k.b(lit('#6a4028'), -2.66, -1.14, 0.72, 0.77, 0.44, 1.41); k.b(lit('#161616'), -2.15, -1.6, 0.77, 0.98, 0.7, 1.15); k.b(lit('#f0ecdc'), -2.08, -1.67, 0.98, 1.2, 0.76, 0.78);
+    chair(k, -1.85, 2.0, Math.PI + 0.2, lit('#4a2c1c'));
+    // 왼쪽 벽의 문, 기대어 둔 우산, 양탄자에 떨어진 종이
+    k.b(lit('#6a4426'), -4.38, -4.32, 0, 2.7, 0.2, 1.4); k.b(lit('#c4ccc0'), -4.32, -4.29, 1.2, 2.4, 0.4, 1.2); k.b(lit('#3a2c20'), -4.3, -4.26, 1.0, 1.08, 1.22, 1.3);
+    k.q(lit('#1c1c20'), [-4.2, 0, -1.2], [-4.12, 0, -1.2], [-4.3, 1.05, -1.5], [-4.34, 1.05, -1.5]);
+    k.q(lit('#f0ecdc'), [-0.5, 0.02, -0.5], [-0.05, 0.02, -0.3], [-0.2, 0.02, 0.05], [-0.65, 0.02, -0.15]);
+    k.light(0.6, 4.0, -0.9, '#fff0cc', 30, 13); k.light(2.75, 1.3, -1.15, '#e8f0b8', 3, 4);
   });
 
   // ============ 6. 호텔 방 ============
   set(6, k => {
     ground(k, M.dark);
     room(k, -2.6, 2.6, -4, 3.4, 0, 3.4, { floor: lit('#5c7a5c'), ceil: lit('#e8e4cc'), back: lit('#d2d2a2'), left: lit('#f0ead0'), right: lit('#dcc462'), front: lit('#bdb890') });
-    k.b(lit('#0c1216'), 0.4, 1.9, 1.0, 2.9, -4.02, -3.96); k.b(lit('#e0c860'), 0.4, 1.9, 2.0, 2.9, -3.96, -3.93); k.b(lit('#f2eed8'), 0.28, 2.02, 0.88, 1.0, -4.02, -3.86); k.b(lit('#2a2420'), 1.13, 1.17, 1.6, 2.0, -3.93, -3.9);
+    k.b(lum('#0c1216'), 0.4, 1.9, 1.0, 2.9, -4.02, -3.96); k.b(lit('#e0c860'), 0.4, 1.9, 2.0, 2.9, -3.96, -3.93); k.b(lit('#f2eed8'), 0.28, 2.02, 0.88, 1.0, -4.02, -3.86); k.b(lit('#2a2420'), 1.13, 1.17, 1.6, 2.0, -3.93, -3.9);
     // 침대: 흰 시트의 큰 덩어리, 짙은 머리판
     k.b(lit('#f2efe4'), -2.5, -0.3, 0.3, 0.62, -3.5, 0.6); k.b(lit('#3a2c22'), -2.5, -0.3, 0, 0.3, -3.5, 0.6); k.b(lit('#3a241a'), -2.56, -0.24, 0, 1.25, -3.7, -3.5); k.b(lit('#3a241a'), -2.56, -0.24, 0, 0.8, 0.6, 0.7);
     k.b(lit('#f8f6ee'), -2.3, -1.3, 0.62, 0.78, -3.4, -2.8); k.col(-2.5, -0.3, -3.6, 0.7, 0.66); k.seat('hr0', -0.52, -1.3, Math.PI / 2, 0.66);
@@ -345,7 +359,7 @@ export function buildWorld(scene, opt = {}) {
     // 가로지르는 철길: 자갈 둑, 침목, 노을빛을 받아 반짝이는 두 줄의 레일
     k.q(mat('#3a3a34'), [-200, 0.02, 2.6], [200, 0.02, 2.6], [200, 0.5, 1.6], [-200, 0.5, 1.6]); k.b(mat('#45443c'), -200, 200, 0, 0.5, -1.4, 1.6); k.q(mat('#3a3a34'), [-200, 0.5, -1.4], [200, 0.5, -1.4], [200, 0.02, -2.4], [-200, 0.02, -2.4]);
     for (let x = -80; x < 80; x += 0.7) k.b(mat('#2a221c'), x, x + 0.28, 0.5, 0.56, -0.9, 1.1);
-    for (const z of [-0.55, 0.75]) { k.b(mat('#5a5a5a'), -200, 200, 0.56, 0.68, z - 0.04, z + 0.04); k.b(lit('#e8a058'), -200, 200, 0.68, 0.69, z - 0.03, z + 0.03); }
+    for (const z of [-0.55, 0.75]) { k.b(mat('#5a5a5a'), -200, 200, 0.56, 0.68, z - 0.04, z + 0.04); k.b(lum('#e8a058'), -200, 200, 0.68, 0.69, z - 0.03, z + 0.03); }
     k.col(-200, 200, -1.4, 1.6, 0.5);
     // 신호소: 노을을 등진 검은 실루엣
     const d = mat('#141a18');
@@ -371,13 +385,13 @@ export function buildWorld(scene, opt = {}) {
     const wh = mat('#dedccc');
     k.solid(wh, 7, 13.5, 0, 3.2, -7.5, -1.5); k.q(mat('#9a3428'), [6.6, 3.2, -1.1], [13.9, 3.2, -1.1], [13.9, 4.9, -4.5], [6.6, 4.9, -4.5]); k.q(mat('#7a2a22'), [6.6, 3.2, -7.9], [13.9, 3.2, -7.9], [13.9, 4.9, -4.5], [6.6, 4.9, -4.5]);
     k.t(wh, [7, 3.2, -1.5], [7, 3.2, -7.5], [7, 4.8, -4.5]); k.t(wh, [13.5, 3.2, -1.5], [13.5, 3.2, -7.5], [13.5, 4.8, -4.5]);
-    k.b(lit('#f4eab0'), 8, 10.4, 1.0, 2.5, -1.5, -1.44); k.b(wh, 9.17, 9.23, 1.0, 2.5, -1.44, -1.4); k.b(lit('#f4eab0'), 6.94, 7, 1.0, 2.5, -5.6, -3.4); k.b(lit('#e8dca0'), 11.2, 12.4, 0.1, 2.5, -1.5, -1.44);
+    k.b(lum('#f4eab0'), 8, 10.4, 1.0, 2.5, -1.5, -1.44); k.b(wh, 9.17, 9.23, 1.0, 2.5, -1.44, -1.4); k.b(lum('#f4eab0'), 6.94, 7, 1.0, 2.5, -5.6, -3.4); k.b(lum('#e8dca0'), 11.2, 12.4, 0.1, 2.5, -1.5, -1.44);
     k.b(mat('#b03a2c'), 6.4, 14, 3.1, 3.3, -1.2, -1.0); cyl(k, mat('#8a2c24'), 10.2, 4.9, -4.5, 0.3, 1.0, 8);
     // 붉은 주유기 셋: 흰 유리 구슬을 인 채 불빛 아래 서 있다
-    for (const x of [-0.5, 1.6, 3.7]) { k.solid(mat('#b8322a'), x - 0.3, x + 0.3, 0.14, 1.9, 0.2, 0.75); k.b(mat('#8a2620'), x - 0.34, x + 0.34, 1.9, 2.0, 0.16, 0.79); k.b(lit('#f0ecd8'), x - 0.2, x + 0.2, 1.1, 1.6, 0.75, 0.77); ball(k, glow('#fff6dc'), x, 2.3, 0.48, 0.3, 1, 1.05, 0.5); cyl(k, mat('#3a3a38'), x + 0.36, 0.4, 0.48, 0.03, 1.2, 6); }
+    for (const x of [-0.5, 1.6, 3.7]) { k.solid(mat('#b8322a'), x - 0.3, x + 0.3, 0.14, 1.9, 0.2, 0.75); k.b(mat('#8a2620'), x - 0.34, x + 0.34, 1.9, 2.0, 0.16, 0.79); k.b(lum('#f0ecd8'), x - 0.2, x + 0.2, 1.1, 1.6, 0.75, 0.77); ball(k, glow('#fff6dc'), x, 2.3, 0.48, 0.3, 1, 1.05, 0.5); cyl(k, mat('#3a3a38'), x + 0.36, 0.4, 0.48, 0.03, 1.2, 6); }
     k.b(mat('#9a9484'), -1.4, 4.6, 0, 0.14, -0.1, 1.05);
     // 높은 간판 기둥과 둥근 간판
-    cyl(k, mat('#e4e2d4'), -1.6, 0, -1.6, 0.07, 6.2, 8); k.b(mat('#e4e2d4'), -1.6, -0.3, 6.0, 6.08, -1.64, -1.56); const sg = k.mesh(new THREE.CylinderGeometry(0.75, 0.75, 0.08, 24), lit('#f4f0e0'), -0.3, 5.2, -1.6); sg.rotation.x = Math.PI / 2; sg.castShadow = false;
+    cyl(k, mat('#e4e2d4'), -1.6, 0, -1.6, 0.07, 6.2, 8); k.b(mat('#e4e2d4'), -1.6, -0.3, 6.0, 6.08, -1.64, -1.56); const sg = k.mesh(new THREE.CylinderGeometry(0.75, 0.75, 0.08, 24), lum('#f4f0e0'), -0.3, 5.2, -1.6); sg.rotation.x = Math.PI / 2; sg.castShadow = false;
     k.b(lit('#c8382a'), -0.7, 0.1, 5.05, 5.35, -1.55, -1.5); k.col(-1.7, -1.5, -1.7, -1.5, 6);
     // 어둠이 고이는 숲
     for (let i = 0; i < 46; i++) { const side = i % 2, x = side ? -24 - r() * 30 : -14 + r() * 60, z = side ? -60 + r() * 100 : -16 - r() * 40; tree(k, x, z, 3 + r() * 3, 3.5 + r() * 3, mat(['#16261e', '#1c3026', '#12201a'][i % 3])); }
@@ -470,9 +484,12 @@ export function buildWorld(scene, opt = {}) {
     // 키 큰 마른 풀밭
     for (let i = 0; i < 5200; i++) { const x = -40 + r() * 46, z = -6 + r() * 26, h = 0.3 + r() * 0.55, w = 0.035, lx = (r() - 0.5) * 0.2, lz = (r() - 0.5) * 0.2, m = mat(['#c2a04a', '#a8843a', '#d0b060', '#8a7a34', '#b89a4e'][(r() * 5) | 0]); if (x > 2.6 && z < -0.8) continue; k.t(m, [x - w, 0, z], [x + w, 0, z], [x + lx, h, z + lz]); k.t(m, [x, 0, z - w], [x, 0, z + w], [x + lx, h, z + lz]); }
     // 풀밭에 선 콜리: 무언가를 듣는 듯 숲 쪽을 본다
-    const tan = mat('#b8823c'), wf = mat('#f0ece0');
-    k.b(tan, -0.2, 0.75, 0.42, 0.78, 2.3, 2.62); k.b(wf, -0.42, -0.15, 0.4, 0.84, 2.32, 2.6); k.b(tan, -0.62, -0.38, 0.72, 0.98, 2.36, 2.56); k.b(wf, -0.86, -0.6, 0.74, 0.86, 2.41, 2.51); k.b(tan, -0.5, -0.44, 0.98, 1.1, 2.37, 2.43); k.b(tan, -0.5, -0.44, 0.98, 1.1, 2.49, 2.55);
-    for (const [x, z] of [[-0.14, 2.34], [-0.14, 2.52], [0.6, 2.34], [0.6, 2.52]]) k.b(wf, x, x + 0.09, 0, 0.44, z, z + 0.08); k.q(tan, [0.75, 0.74, 2.4], [0.75, 0.74, 2.54], [1.25, 0.42, 2.54], [1.25, 0.42, 2.4]);
+    const tan = mat('#a8743a'), wf = mat('#d8d2c0');
+    ball(k, tan, 0.3, 0.62, 2.45, 0.22, 2.3, 1.0, 0.95); ball(k, wf, -0.2, 0.62, 2.45, 0.22, 1.1, 1.15, 1.0);                 // 몸통과 흰 가슴털
+    ball(k, tan, -0.5, 0.92, 2.45, 0.14, 1.0, 1.0, 0.9); { const sn = k.mesh(new THREE.ConeGeometry(0.07, 0.26, 10), wf, -0.72, 0.88, 2.45); sn.rotation.z = Math.PI / 2; }
+    for (const z of [2.38, 2.52]) { const e = k.mesh(new THREE.ConeGeometry(0.04, 0.12, 6), tan, -0.46, 1.08, z); e.rotation.z = -0.2; }
+    for (const [x, z] of [[-0.12, 2.36], [-0.12, 2.54], [0.68, 2.36], [0.68, 2.54]]) cyl(k, wf, x, 0, z, 0.04, 0.5, 8);
+    { const tl = k.mesh(new THREE.ConeGeometry(0.09, 0.6, 8), tan, 1.02, 0.5, 2.45); tl.rotation.z = -2.2; }
     // 집을 삼킬 듯 다가오는 검푸른 숲
     for (let i = 0; i < 70; i++) { const x = -70 + r() * 62, z = -50 + r() * 44; if (x > -10 && z > -6) continue; tree(k, x, z, 4 + r() * 3, 3.2 + r() * 2.6, mat(['#1f3a36', '#24423c', '#19302c', '#2a4a40'][i % 4]), mat('#3a3630')); }
     for (let i = 0; i < 18; i++) tree(k, -10 + r() * 60, -60 + r() * 40, 5 + r() * 3, 4 + r() * 3, mat('#1f3a36'), mat('#3a3630'));
@@ -486,7 +503,7 @@ export function buildWorld(scene, opt = {}) {
     k.b(lit('#5a3a22'), -1.5, 1.5, -0.1, 0, -10, 4); k.b(lit('#e6dfb4'), -1.5, 1.5, 2.5, 2.6, -10, 4);
     for (const s of [-1, 1]) {
       k.b(wl, s * 1.5, s * 1.6, 0, 1.15, -10, 4); k.b(wl, s * 1.5, s * 1.6, 2.1, 2.5, -10, 4); k.col(s * 1.5, s * 1.62, -10, 4, 2.6);
-      for (let z = -10; z < 4; z += 1.4) { k.b(wl, s * 1.5, s * 1.6, 1.15, 2.1, z, z + 0.22); k.b(lit('#0b1014'), s * 1.56, s * 1.6, 1.15, 2.1, z + 0.22, z + 1.4); k.b(lit('#4a6a52'), s * 1.5, s * 1.54, 1.75, 2.1, z + 0.22, z + 1.4); }
+      for (let z = -10; z < 4; z += 1.4) { k.b(wl, s * 1.5, s * 1.6, 1.15, 2.1, z, z + 0.22); k.b(lum('#0b1014'), s * 1.56, s * 1.6, 1.15, 2.1, z + 0.22, z + 1.4); k.b(lit('#4a6a52'), s * 1.5, s * 1.54, 1.75, 2.1, z + 0.22, z + 1.4); }
       // 벽을 따라 길게 놓인 등나무 의자
       k.b(lit('#c9a650'), s * 0.92, s * 1.5, 0.38, 0.47, -9.6, 3.2); k.b(lit('#b8943f'), s * 1.36, s * 1.5, 0.47, 1.1, -9.6, 3.2); k.b(wd, s * 0.95, s * 1.5, 0, 0.38, -9.6, 3.2); k.col(s * 0.92, s * 1.5, -9.6, 3.2, 0.5);
       for (let z = -8; z < 3; z += 2.2) { k.b(lit('#8a8a80'), s * 0.6, s * 0.63, 0, 2.5, z, z + 0.03); k.b(lit('#3a2c20'), s * 0.5, s * 0.53, 1.9, 2.2, z + 1.1, z + 1.14); }
@@ -559,12 +576,12 @@ export function buildWorld(scene, opt = {}) {
     // 석회석 아파트의 꼭대기 층: 불 켜진 창과 꺼진 창
     const st = mat('#a8a48e'), sd = mat('#8a8672');
     k.solid(st, -22, 8, 0, 18, -14, -2);
-    wins(k, 'x', -2, 1, -21, 7, 13.2, 9, 1.5, 2.6, { m: M.winD, trim: sd, pick: i => [null, lit('#e8cf78'), null, null, lit('#d8b860'), lit('#f0dc90'), null, lit('#c9a85a'), null][i], shade: i => [[mat('#6a7a5a'), 0.5], [lit('#f0e2a0'), 0.4], null, [mat('#b8b08a'), 0.7], null, [lit('#f6ecb8'), 0.3], [mat('#6a7a5a'), 0.3], null, [mat('#b8b08a'), 0.5]][i] });
-    wins(k, 'x', -2, 1, -21, 7, 8.6, 9, 1.5, 2.6, { m: M.winD, trim: sd, pick: i => i === 3 ? lit('#c9a85a') : null });
+    wins(k, 'x', -2, 1, -21, 7, 13.2, 9, 1.5, 2.6, { m: M.winD, trim: sd, pick: i => [null, lum('#d8bc62'), null, null, lum('#c8a850'), lum('#e0c878'), null, lum('#b89848'), null][i], shade: i => [[mat('#6a7a5a'), 0.5], [lum('#dccd88'), 0.4], null, [mat('#b8b08a'), 0.7], null, [lum('#e2d69c'), 0.3], [mat('#6a7a5a'), 0.3], null, [mat('#b8b08a'), 0.5]][i] });
+    wins(k, 'x', -2, 1, -21, 7, 8.6, 9, 1.5, 2.6, { m: M.winD, trim: sd, pick: i => i === 3 ? lum('#b89848') : null });
     k.b(lit('#3a2c2a'), -4.6, -4.1, 13.2, 14.5, -1.96, -1.93); ball(k, lit('#3a2c2a'), -4.35, 14.7, -1.94, 0.2);                               // 창가의 사람 그림자
     k.b(sd, -22.5, 8.5, 17.2, 18, -14.5, -1.4); k.b(st, -22.3, 8.3, 16.6, 17.2, -14.3, -1.7); for (let x = -22; x < 8; x += 0.7) k.b(sd, x, x + 0.3, 16.2, 16.6, -2, -1.75); k.b(sd, -22.2, 8.2, 12.4, 12.7, -2, -1.8);
     for (const x of [-18, -8, 2]) k.b(mat('#6e2c22'), x, x + 1.6, 18, 20.4, -9, -7.6);
-    wins(k, 'z', 8, 1, -13, -3, 13.2, 3, 1.5, 2.6, { m: M.winD, trim: sd, pick: i => i === 1 ? lit('#d8b860') : null });
+    wins(k, 'z', 8, 1, -13, -3, 13.2, 3, 1.5, 2.6, { m: M.winD, trim: sd, pick: i => i === 1 ? lum('#c8a850') : null });
     // 오른쪽: 공원으로 오르는 계단과 불 켜진 가로등
     for (let i = 0; i < 12; i++) k.solid(mat('#8a8672'), 12 + i * 0.9, 12.9 + i * 0.9, 0, 0.4 + i * 0.62, -12, -4);
     k.solid(mat('#3a4a34'), 22.8, 80, 0, 7.8, -60, 10); k.b(mat('#7a7664'), 11.6, 12, 0, 1.2, -12, -4);

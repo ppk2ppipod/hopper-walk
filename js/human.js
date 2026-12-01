@@ -320,6 +320,16 @@ export function makeHuman(look) {
         }
       }
     }
+    // 살아 있는 사람의 작은 움직임: 숨, 천천히 옮겨 싣는 체중, 가끔 드는 손(잔·종이·머리칼), 잠깐 돌리는 고개
+    if (s.mode === 'sit' || s.mode === 'idle' || s.mode === 'talk' || !s.mode) {
+      const a0 = st.phase;
+      g.sx += Math.sin(t * 1.1 + a0) * 0.014;
+      g.sz += Math.sin(t * 0.17 + a0) * 0.03; g.proll += Math.sin(t * 0.13 + a0 * 2) * (s.mode === 'sit' ? 0.006 : 0.016);
+      g.hx += Math.sin(t * 0.21 + a0) * 0.05; g.hz += Math.sin(t * 0.16 + a0 * 3) * 0.04;
+      const c1 = (t + a0 * 7) % 23; if (c1 < 5) { const k = Math.sin(c1 / 5 * Math.PI); g.ar += -0.5 * k; g.er += -1.05 * k; g.hx += -0.08 * k; }
+      const c2 = (t * 0.9 + a0 * 11) % 31; if (c2 < 6) { const k = Math.sin(c2 / 6 * Math.PI); g.hy += st.lean * 0.4 * k; g.sy += st.lean * 0.08 * k; }
+      const c3 = (t * 0.8 + a0 * 5) % 41; if (c3 < 4) { const k = Math.sin(c3 / 4 * Math.PI); g.al += -0.3 * k; g.el += -0.5 * k; }
+    }
     if (L.parasol && s.mode !== 'work' && s.mode !== 'ground' && s.mode !== 'kneel') { g.ar = -1.7; g.arz = -0.24; g.er = -0.85; }   // 양산을 든 팔
     if (st.land > 0 && !air) { const l = st.land * st.land; g.kl += 0.6 * l; g.kr += 0.6 * l; g.tl -= 0.3 * l; g.tr -= 0.3 * l; g.sx += 0.18 * l; g.ptilt += 0.12 * l; }
     // 부드럽게 따라가기

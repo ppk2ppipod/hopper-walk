@@ -84,7 +84,7 @@ export function makePost(opt = {}) {
         float mb=step(xb+rb2,((uPaint-0.42)*2.4-h2(vec2(bb,sd+6.0))*0.3)*1.2);
         return max(ma,mb);
       }
-      vec3 S(vec2 uv){ vec3 c=texture2D(tColor,uv).rgb; if(uPaint<1.0) c=mix(texture2D(tOld,uv).rgb, c, paintMask(uv)); return pow(aces(c*1.05), vec3(1.0/2.2)); }
+      vec3 S(vec2 uv){ vec3 c=texture2D(tColor,uv).rgb; if(uPaint<1.0) c=mix(texture2D(tOld,uv).rgb, c, paintMask(uv)); return pow(aces(c*0.86), vec3(1.0/2.2)); }
       float lum(vec3 c){ return dot(c,vec3(0.299,0.587,0.114)); }
       float lin(vec2 uv){ float d=texture2D(tDepth,uv).x; float z=d*2.0-1.0; return (2.0*uNear*uFar)/(uFar+uNear-z*(uFar-uNear)); }
       const int R=3;
@@ -114,71 +114,38 @@ export function makePost(opt = {}) {
         return mix(v,g,smoothstep(0.45,0.8,abs(N.y)));
       }
       void main(){
-        // 붓자국은 이제 3D 세계에 실제로 붙어 있다. 여기서는 색 보정과 옅은 윤곽선만.
+        // 수채화: 물에 번진 가장자리, 가장자리에 고여 마른 물감, 고르지 않은 물 자국, 종이의 결.
+        // 얼룩은 화면이 아니라 세계에 붙어 있어, 시점이 움직여도 막처럼 떠다니거나 떨리지 않는다.
         vec2 px=1.0/uRes; vec2 uv=vUv;
-        // 픽셀의 세계 위치 (물감 얼룩을 세계에 고정하는 데 쓴다. 윤곽은 흔들지 않는다)
         float d0=texture2D(tDepth,uv).x;
         vec4 v0=uInvProj*vec4(uv*2.0-1.0, d0*2.0-1.0, 1.0); v0/=v0.w;
         vec3 wp=(uCamW*v0).xyz; float dist=-v0.z;
-        float kr=clamp(uCanvas,0.0,1.5);
-        float blot=0.5;
-        if(dist<420.0){
-          blot=n3(wp*0.9)*0.6+n3(wp*3.1+9.0)*0.4;                 // 물감이 고르지 않게 발린 얼룩
-        }
         vec3 col=S(uv);
-        col*=1.0+(blot-0.5)*0.09*kr;
-        // 너무 날카로운 경계를 살짝 풀어 준다 (물감이 번진 정도)
-        float k=clamp(uCanvas,0.0,1.5);
-        vec2 o=px*1.2*uPr;
+        vec2 o=px*1.7*uPr;
+        vec3 ca=S(uv+vec2(o.x,0.0)), cb=S(uv-vec2(o.x,0.0)), cc=S(uv+vec2(0.0,o.y)), cd=S(uv-vec2(0.0,o.y));
+        col=mix(col,(ca+cb+cc+cd)*0.25,0.5);                                   // 마르기 전에 옆 색과 섞인다
         #ifndef LITE
-        vec3 soft=(S(uv+o)+S(uv-o)+S(uv+vec2(o.x,-o.y))+S(uv+vec2(-o.x,o.y)))*0.25;
-        col=mix(col,soft,0.12);
+        vec2 o2=px*4.5*uPr; vec3 wide=(S(uv+o2)+S(uv-o2)+S(uv+vec2(o2.x,-o2.y))+S(uv+vec2(-o2.x,o2.y)))*0.25;
+        col=mix(col,wide,0.25);
         #endif
-        // 모네: 윤곽선은 없다. 멀수록 푸르스름한 공기에 잠기고, 밝은 빛이 번져 형태의 가장자리가 녹는다.
-        float dC=lin(uv);
-        vec3 hz=mix(vec3(0.82,0.84,0.93),vec3(0.20,0.22,0.40),uNight);
-        // 호퍼: 공기는 맑고 형태는 또렷하다. 안개도, 윤곽선도 없다.
-        #ifndef LITE
-        vec3 gl=vec3(0.0), av=vec3(0.0);
-        for(int i=0;i<8;i++){ float a=float(i)*0.7854+0.3; vec2 q=vec2(cos(a),sin(a))*px*uPr; vec3 s1=S(uv+q*7.0), s2=S(uv+q*18.0); gl+=s1*s1+s2*s2; av+=s1; }
-        gl/=16.0; av/=8.0;
-        
-        col=1.0-(1.0-col)*(1.0-gl*(0.03+0.10*uNight));   // 밤의 전등 둘레에만 옅은 빛 번짐
-        #endif
+        float edge=length(ca-cb)+length(cc-cd);
+        col*=1.0-smoothstep(0.05,0.45,edge)*0.20;                              // 색면의 가장자리에 고인 물감
+        float wash=0.5, gran=0.5;
+        if(dist<420.0){ wash=n3(wp*0.33)*0.55+n3(wp*1.05+7.0)*0.45; gran=n3(wp*8.0)*0.6+n3(wp*21.0+3.0)*0.4; }
+        else { vec3 dir=normalize(wp-uCamPos); wash=n3(dir*5.0)*0.6+n3(dir*13.0+2.0)*0.4; gran=n3(dir*70.0); }
         float L=lum(col);
-        col=mix(vec3(L),col,1.08);
-        col+=vec3(0.045,0.03,-0.03)*smoothstep(0.5,1.0,L);
-        col+=vec3(-0.012,0.014,0.012)*(1.0-smoothstep(0.0,0.45,L));   // 그림자는 청록으로 가라앉는다
-        // ---- 캔버스 재질 (완전히 고정: 시간에 따라 변하지 않는다) ----
-        vec2 fc=vUv*uRes/uPr;                       // 화면 픽셀 기준 → 해상도가 달라도 같은 굵기
-        float irr=vn2(fc*0.045)*1.6;                 // 실 굵기의 불규칙함
-        float tx=sin((fc.x+irr)*1.95), ty=sin((fc.y+irr*0.7)*1.95);
-        float weave=tx*ty;                           // 씨실·날실이 엇갈리는 올
-        float thread=0.5*(abs(tx)+abs(ty))-0.64;     // 실의 볼록함
-        float grain=h2(floor(fc*1.0))-0.5;           // 물감·천의 미세한 입자
-        float tex=weave*0.55+thread*0.5+grain*0.35;
-        col*=1.0+tex*0.07*k;
-        col+=tex*0.012*k;
-        // ---- 그런지: 오래된 그림 표면의 얼룩 · 누렇게 뜬 자리 · 물감 갈라짐 · 티끌 (모두 고정) ----
-        float stain=vn2(fc*0.006+3.0)*0.6+vn2(fc*0.021+7.0)*0.4;
-        col*=1.0-smoothstep(0.48,0.82,stain)*0.03*k;
-        col=mix(col, col*vec3(1.06,0.98,0.82), smoothstep(0.35,0.75,vn2(fc*0.0045+13.0))*0.0);
-        #ifndef LITE
-        vec2 cp=fc*0.075+vec2(vn2(fc*0.02),vn2(fc*0.02+9.0))*1.2; vec2 ci=floor(cp), cf=fract(cp); float d1=9.0, d2=9.0;
-        for(int j=-1;j<=1;j++) for(int i=-1;i<=1;i++){ vec2 g=vec2(float(i),float(j)); vec2 o=vec2(h2(ci+g),h2(ci+g+17.3)); float dd=length(g+o-cf); if(dd<d1){ d2=d1; d1=dd; } else if(dd<d2) d2=dd; }
-        float crack=1.0-smoothstep(0.0,0.035,d2-d1);
-        float cmask=smoothstep(0.55,0.8,vn2(fc*0.006+21.0));
-        col*=1.0-crack*cmask*0.0;
-        #endif
-        col*=1.0-step(0.9968,h2(floor(fc*0.5)))*0.0;                       // 티끌
-        float edgeWear=smoothstep(0.34,0.5,max(abs(vUv.x-0.5),abs(vUv.y-0.5))+vn2(fc*0.02)*0.05);
-        col=mix(col, col*vec3(0.8,0.75,0.64), edgeWear*0.0);              // 가장자리 닳음
-        // ---- 스캔라인 (N 키, 선택) ----
+        col*=1.0+(wash-0.5)*0.26;                                              // 물이 많았던 곳과 적었던 곳
+        col*=1.0-(gran-0.5)*0.14*(1.0-L);                                      // 가라앉은 안료 알갱이 (짙은 색에서 더 보인다)
+        // 눈이 편한 색: 채도를 낮추고, 검정은 남빛 회색으로 띄우고, 흰빛은 종이 색으로 가라앉힌다
+        L=lum(col); col=mix(vec3(L),col,0.80);
+        col=col*0.84+vec3(0.034,0.040,0.054);
+        col=mix(col, vec3(0.84,0.80,0.70), smoothstep(0.62,1.0,L)*0.45);
+        // 종이의 결
+        vec2 fc=vUv*uRes/uPr; float k=clamp(uCanvas,0.0,1.5);
+        float pg=vn2(fc*0.9)*0.5+vn2(fc*0.33+4.0)*0.3+vn2(fc*0.11+9.0)*0.2;
+        col*=1.0+(pg-0.5)*0.18*k;
         col*=1.0-uScan*(0.16*(0.5+0.5*sin(fc.y*2.094))+0.03*sin(fc.y*0.05));
-        // ---- 오래된 유화의 색감: 검정이 살짝 뜨고, 누런 바니시가 얹힌다 ----
-        col=col*0.97+vec3(0.010,0.018,0.018);
-        col*=vec3(1.0,0.995,0.98);
-        vec2 vv=vUv-0.5; col*=1.0-dot(vv,vv)*0.30;
+        vec2 vv=vUv-0.5; col*=1.0-dot(vv,vv)*0.5;
         gl_FragColor=vec4(clamp(col,0.0,1.0),1.0);
       }`,
   });

@@ -20,7 +20,7 @@ const ui = {
 // ---------- 렌더러 ----------
 const canvas = $('#c');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
-renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;   // 호퍼의 그림자는 가장자리가 칼같이 곧다
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;   // 수채화: 그림자 가장자리가 물에 번진 듯 부드럽다
 const QUALITY = [{ name: '낮음', pr: 0.8, shadow: false }, { name: '보통', pr: 1.25, shadow: true }, { name: '높음', pr: 2, shadow: true }];
 let qi = 1;
 const scene = new THREE.Scene();
@@ -82,7 +82,8 @@ const sun = new THREE.DirectionalLight(0xfff0d0, 2.6); sun.castShadow = !TV;
 sun.shadow.mapSize.set(4096, 4096); Object.assign(sun.shadow.camera, { left: -45, right: 45, top: 45, bottom: -45, near: 1, far: 320 });
 sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.04;
 scene.add(sun, sun.target);
-const lampPool = [0, 1, 2].map(() => { const l = new THREE.PointLight(0xffffff, 0, 10, 1.6); scene.add(l); return l; });
+const lampPool = [0, 1, 2].map(k => { const l = new THREE.PointLight(0xffffff, 0, 10, 1.3); if (k === 0 && !TV) { l.castShadow = true; l.shadow.mapSize.set(1024, 1024); l.shadow.bias = -0.008; l.shadow.normalBias = 0.09; l.shadow.radius = 4; l.shadow.camera.near = 0.2; } scene.add(l); return l; });
+const LAMP_K = 0.7;   // 실내 등불의 전체 세기
 const sky = makeSky(); scene.add(sky.mesh);
 post.mat.uniforms.uCanvas.value = 0.5;
 const skyStrokes = TV ? makeSkyStrokes(sky.mat.uniforms, 7000, 1.6) : makeSkyStrokes(sky.mat.uniforms, 20000); scene.add(skyStrokes);
@@ -97,15 +98,15 @@ const NIGHTSKY = { dusk: 0, night: 1, sun: [0.3, 0.8, 0.4] };
 const SC = (i, name, sub, o) => ({
   name, sub, show: ['s' + i], hour: o.sky.night > 0.6 ? 0 : 12, fog: o.fog || [120, 900], pitch: 0, dist: o.dist || 4.5, ...o,
   spawn: at(i, o.tour[0][0], o.tour[0][1]), face: at(i, o.tour[0][2], o.tour[0][4]), bound: rectBound(S[i].x + o.b[0], S[i].x + o.b[1], S[i].z + o.b[2], S[i].z + o.b[3]),
-  tour: o.tour.map(t => ({ p: at(i, t[0], t[1]), look: L3(i, t[2], t[3], t[4]), wait: 10 })),
+  tour: o.tour.map(t => ({ p: at(i, t[0], t[1]), look: L3(i, t[2], t[3], t[4]), h: t[5] ?? 1.6, fov: t[6] ?? 52, wait: 10 })),
 });
 const SCENES = [
-  SC(0, '밤을 지새우는 사람들', 'Nighthawks · 1942', { sky: NIGHTSKY, amb: 'diner', b: [-16, 13, 3.6, 15], tour: [[4.5, 8, -1.5, 1.8, -3.6], [-3.5, 7, 0.4, 1.6, -4.8], [9.5, 5, -3, 1.7, -3]] }),
-  SC(1, '오토맷', 'Automat · 1927', { sky: NIGHTSKY, amb: 'cafe', b: [-5.5, 5.5, -4.2, 4.5], tour: [[1.6, 3.6, 0.3, 1.2, -2.4], [-2.2, 2.6, 0.4, 1.3, -2.8], [2.8, 0.8, 0.2, 1.7, -4.6]] }),
-  SC(2, '밤의 창문', 'Night Windows · 1928', { sky: NIGHTSKY, amb: 'nightcity', b: [-14, 14, -1.3, 12], tour: [[3, 9, 0, 5.6, -3.5], [-4, 8, -1, 5.6, -3.5], [1, 5.5, 0.5, 5.8, -4]] }),
+  SC(0, '밤을 지새우는 사람들', 'Nighthawks · 1942', { sky: NIGHTSKY, amb: 'diner', b: [-13, 16, 3.6, 15], tour: [[-7.6, 6.6, 1.2, 1.75, -3.8, 1.7, 44], [-3.5, 8.6, 2, 1.7, -4, 1.7, 44], [-10, 5, 0.4, 1.8, -3.6, 1.7, 46]] }),
+  SC(1, '오토맷', 'Automat · 1927', { sky: NIGHTSKY, amb: 'cafe', b: [-5.5, 5.5, -4.2, 4.5], tour: [[0.1, 1.5, 0.3, 1.05, -2.45, 1.4, 48], [-1.0, 1.7, 0.3, 1.1, -2.45, 1.4, 48], [1.9, 1.0, 0.1, 1.5, -4.6, 1.4, 52]] }),
+  SC(2, '밤의 창문', 'Night Windows · 1928', { sky: NIGHTSKY, amb: 'nightcity', b: [-14, 14, -1.3, 12], tour: [[2.4, 6.5, 0, 5.7, -3.6, 5.3, 46], [-3, 6.8, -0.5, 5.7, -3.6, 5.3, 46], [0.4, 5.6, 0.5, 5.8, -4, 5.1, 48]] }),
   SC(3, '뉴욕의 영화관', 'New York Movie · 1939', { sky: NIGHTSKY, amb: 'theatre', b: [-9.5, 4, -4.6, 4.6], tour: [[0.6, 3.8, 0.9, 2.2, -8], [1.8, 2.6, 3.8, 1.6, -2], [-3, 2.4, -5.5, 3.8, -14]] }),
   SC(4, '드러그 스토어', 'Drug Store · 1927', { sky: NIGHTSKY, amb: 'nightcity', b: [-14, 13, -1.3, 14], tour: [[4, 9, -2.5, 2, -2.5], [-5, 7, -1, 2, -2.5], [8.4, 5, 4, 2, -3.6]] }),
-  SC(5, '뉴욕의 사무실', 'Office at Night · 1940', { sky: NIGHTSKY, amb: 'office', b: [-4, 4, -3.6, 4.2], tour: [[-3.2, 3.6, 1, 1.1, -1.7], [2.6, 3.4, -1.5, 1.2, -2.6], [-0.5, 1.9, 1.5, 1.2, -2.4]] }),
+  SC(5, '뉴욕의 사무실', 'Office at Night · 1940', { sky: NIGHTSKY, amb: 'office', b: [-4, 4, -3.6, 4.2], tour: [[-2.9, 3.9, 0.7, 0.7, -1.9, 3.5, 54], [-3.4, 3.2, 0.5, 0.7, -2.0, 3.4, 54], [-2.2, 4.1, 0.9, 0.8, -1.8, 3.5, 54]] }),
   SC(6, '호텔 방', 'Hotel Room · 1931', { sky: NIGHTSKY, amb: 'room', b: [-0.1, 2.3, -3.6, 3.1], tour: [[0.9, 2.8, -0.7, 1.0, -1.4], [0.4, 1.9, -1.0, 1.0, -1.5], [1.1, -0.7, -1.5, 0.9, -1.6]] }),
   SC(7, '밤의 그림자', 'Night Shadows · 1921', { sky: { dusk: 0, night: 1, sun: [-0.78, 0.42, 0.46], key: 2.4, keyColor: '#f0f0dc' }, amb: 'nightcity', spawnY: 9, b: [-8.6, -1.4, 13.3, 16.6], tour: [[-5, 14, -2.5, 0, 0.6], [-2.5, 14, 1, 0, -1], [-7.5, 14.5, -6, 0, 2]] }),
   SC(8, '밤의 기차', 'Railroad Sunset · 1929', { sky: { dusk: 1, night: 0.5, sun: [0, 0.01, -1], band: 1 }, amb: 'railroad', b: [-30, 30, 3, 20], tour: [[3, 11, -6, 4.5, -5], [-6, 9, -9, 5, -5], [10, 8, -2, 4, -6]] }),
@@ -113,7 +114,7 @@ const SCENES = [
   SC(10, '맨해튼 브리지 루프', 'Manhattan Bridge Loop · 1928', { sky: { dusk: 0.12, night: 0, sun: [0.8, 0.26, 0.54] }, amb: 'cityday', b: [-40, 40, -3.4, 18], tour: [[-5, 17, -3, 5, -5], [-16, 12, -6, 5, -6], [12, 9, 3, 7.5, -5]] }),
   SC(11, '밤의 거리', 'The City · 1927', { sky: { dusk: 0.08, night: 0, sun: [0.5, 0.6, 0.62] }, amb: 'cityday', spawnY: 24, b: [-11.4, 11.4, 34.6, 41.4], tour: [[0, 36, -12, 6, -4], [-8, 36, -30, 2, 14], [8, 36.5, 20, 8, -10]] }),
   SC(12, '코너 살롱', 'Corner Saloon · 1913', { sky: { dusk: 0.1, night: 0, sun: [0.55, 0.55, 0.62] }, amb: 'cityday', b: [-20, 14, 3.6, 16], tour: [[5, 11, -1, 2.8, -3], [-6, 9, 1, 2.6, -2.5], [12, 6.5, 4, 3.8, -6]] }),
-  SC(13, '밤의 방', 'Room in New York · 1932', { sky: NIGHTSKY, amb: 'nightroom', b: [-12, 12, 0.9, 10], tour: [[0.8, 6, 0, 2.5, -2.4], [-1.6, 4.4, 0.6, 2.4, -2.6], [1.8, 3.2, -0.8, 2.3, -2.4]] }),
+  SC(13, '밤의 방', 'Room in New York · 1932', { sky: NIGHTSKY, amb: 'nightroom', b: [-12, 12, 0.9, 10], tour: [[0.4, 3.8, 0, 2.55, -2.5, 2.5, 48], [-1.0, 3.5, 0.3, 2.55, -2.6, 2.5, 48], [1.2, 3.3, -0.4, 2.5, -2.5, 2.5, 48]] }),
   SC(14, '케이프 코드의 저녁', 'Cape Cod Evening · 1939', { sky: { dusk: 0.5, night: 0.16, sun: [0.66, 0.26, 0.7], band: 0.08 }, amb: 'country', b: [-20, 16, 0.4, 16], tour: [[-1, 9, 4.6, 1.8, -1.5], [-6, 6, 0.4, 0.9, 2.4], [3, 7.5, 7.5, 2.8, -2]] }),
   SC(15, '밤의 다리', 'Night on the El Train · 1918', { sky: NIGHTSKY, amb: 'eltrain', b: [-0.8, 0.8, -9.4, 3.4], tour: [[0.4, 2.4, -0.9, 1.0, -5.2], [0.5, -1.2, -1.0, 1.0, -5.5], [0.2, -7.8, -0.9, 1.1, -5]] }),
   SC(16, '조용한 거리', 'Early Sunday Morning · 1930', { sky: { dusk: 0.3, night: 0, sun: [0.84, 0.3, 0.5] }, amb: 'morning', b: [-50, 50, -2.4, 18], tour: [[0, 13, 0, 3.6, -3], [-10, 9, -4, 3.2, -3], [10, 7, 18, 4.2, -3]] }),
@@ -178,7 +179,7 @@ function applyScene(i) {
   // 이 그림의 바닥 붓자국만 켠다
   for (const id in W.groups) W.groups[id].visible = sc.show.includes(id);
   const fg = sc.fog || [45, 300]; scene.fog.near = fg[0]; scene.fog.far = fg[1];
-  const ls = W.setLights[i] || []; lampPool.forEach((l, k) => { const d = ls[k]; if (d) { l.position.set(d[0], d[1], d[2]); l.color.set(d[3]); l.intensity = d[4]; l.distance = d[5]; } else l.intensity = 0; });   // 그림마다 다른 공기의 두께 (런던의 안개 등)
+  const ls = W.setLights[i] || []; lampPool.forEach((l, k) => { const d = ls[k]; if (d) { l.position.set(d[0], d[1], d[2]); l.color.set(d[3]); l.intensity = d[4] * LAMP_K; l.distance = d[5] * 1.6; l.shadow.camera.far = d[5] * 1.6; } else l.intensity = 0; });   // 그림마다 다른 공기의 두께 (런던의 안개 등)
   if (asmr.on) tourStart();
 }
 function goScene(i, quiet) {
@@ -379,7 +380,7 @@ function updateTime(dt) {
   // 밤 그림의 가로등은 '해' 자리의 빛으로 흉내 낸다 (그림자를 던지는 단 하나의 빛)
   keyS += (((sk && sk.key) || 0) - keyS) * Math.min(1, dt * 1.6);
   sun.color.copy(lerpHex('#fff4dc', '#ffb070', d).lerp(new THREE.Color((sk && sk.keyColor) || '#8fa8b0'), n));
-  sun.intensity = THREE.MathUtils.lerp(3.0, 0.06, n) + keyS * n;
+  sun.intensity = THREE.MathUtils.lerp(2.3, 0.05, n) + keyS * n;
   hemi.color.copy(lerpHex('#b8d0e0', '#d8b890', d).lerp(new THREE.Color('#1a2c30'), n));
   hemi.groundColor.copy(lerpHex('#5a7a70', '#6a5a50', d).lerp(new THREE.Color('#0a1012'), n));
   hemi.intensity = THREE.MathUtils.lerp(1.15, 0.85, n);
@@ -481,7 +482,7 @@ function setAsmr(on) {
 }
 // 자동 감상의 카메라: 한 그림에 한 번의 느린 달리 숏.
 // 걷는 흔들림 없이 미끄러지듯 조금만 움직이고, 한 곳을 지긋이 보다가 아주 천천히 시선을 옮긴다.
-const SHOT_TRAVEL = 3.0;                       // 한 숏에서 움직이는 최대 거리(m)
+const SHOT_TRAVEL = 1.1;                       // 한 숏에서 움직이는 최대 거리(m)
 const SHOT_SEC = ASMR_SCENE_SEC + 2.6;         // 전환(붓질)이 끝날 때까지 계속 흐르도록 조금 길게
 const eye = new THREE.Vector3(), lookP = new THREE.Vector3(), camP = new THREE.Vector3();
 const lerp3 = (a, b, t, out) => out.set(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t);
@@ -495,6 +496,7 @@ function tourStart(fromHere) {
   if (fromHere) { ax = player.pos.x; az = player.pos.z; }          // 직접 걷다가 켰으면 지금 선 자리에서 시작
   const dx = b.p[0] - ax, dz = b.p[1] - az, d = Math.hypot(dx, dz) || 1, travel = Math.min(d * 0.8, SHOT_TRAVEL);
   asmr.from = [ax, az]; asmr.to = [ax + dx / d * travel, az + dz / d * travel];
+  asmr.eyeH = a.h ?? 1.6; asmr.fov = a.fov ?? 52;
   asmr.lookA = a.look; asmr.lookB = b.look; asmr.sceneT = 0; asmr.shotT = 0; asmr.fresh = true;
   player.pos.x = ax; player.pos.z = az;
 }
@@ -510,7 +512,7 @@ function updateAsmr(dt) {
   if (asmr.fresh) p.y = sup; else p.y += (sup - p.y) * Math.min(1, dt * 3);
   // 시선: 한 곳을 보다가 다음 볼거리 쪽으로 아주 조금만, 그리고 숨 쉬는 정도의 미세한 흔들림
   lerp3(asmr.lookA, asmr.lookB, 0.2 * s, lookP);
-  eye.set(p.x, p.y + 1.6, p.z);
+  eye.set(p.x, p.y + (asmr.eyeH ?? 1.6), p.z);
   if (asmr.fresh) camP.copy(eye); else camP.lerp(eye, 1 - Math.exp(-dt * 2.2));    // 장애물에 밀려도 화면은 매끄럽게
   const lx = lookP.x - camP.x, ly = lookP.y - camP.y, lz = lookP.z - camP.z;
   const wantYaw = Math.atan2(lx, lz) + Math.sin(asmr.t * 0.19) * 0.012;
@@ -683,6 +685,7 @@ function loop(tm) {
   post.mat.uniforms.uNear.value = camera.near; post.mat.uniforms.uFar.value = camera.far;
   camera.updateMatrixWorld();
   post.mat.uniforms.uInvProj.value.copy(camera.projectionMatrixInverse); post.mat.uniforms.uCamW.value.copy(camera.matrixWorld); post.mat.uniforms.uCamPos.value.copy(camera.position);
+  { const wf = asmr.on ? (asmr.fov || 52) : 55; if (Math.abs(camera.fov - wf) > 0.01) { camera.fov += (wf - camera.fov) * Math.min(1, dt * 3); camera.updateProjectionMatrix(); } }
   if (player) sound.update(dt, {
     day: state.day, night: state.night, amb: SCENES[state.si].amb,
     

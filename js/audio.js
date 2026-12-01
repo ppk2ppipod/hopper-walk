@@ -1,22 +1,22 @@
 // 호퍼의 밤 — 소리
 // 음악: 새벽 두 시의 느린 재즈 발라드. 낮게 걷는 콘트라베이스, 드문드문 놓이는 피아노 화음, 브러시로 쓰는 스네어, 멀리서 들려오는 약음기 낀 트럼펫.
-// 현장음: 그림마다 다르다 — 식당의 형광등과 찻잔, 영사기, 타자기, 벽시계, 고가 열차의 덜컹임, 풀벌레, 일요일 아침의 참새 …
+// 현장음: 그림마다 다르다 — 식당의 형광등과 찻잔, 영사기, 타자기, 벽시계, 고가 열차의 덜컹임, 풀벌레, 먼 종소리 … (새소리는 없다)
 const PROFILES = {
   //            도시의 웅웅  바람   잎새   웅성   형광등  풀벌레  영사기  열차    [소리, 평균 간격(초), 고정 간격?]
   diner:     { hum: .030, wind: 0,    leaf: 0,    crowd: 0,    buzz: .010, cricket: 0,    proj: 0,   train: 0,   ev: [['cup', 9], ['car', 24], ['spoon', 15]] },
   cafe:      { hum: .020, wind: 0,    leaf: 0,    crowd: 0,    buzz: .006, cricket: 0,    proj: 0,   train: 0,   ev: [['cup', 12], ['chair', 26], ['car', 30]] },
-  nightcity: { hum: .040, wind: .012, leaf: 0,    crowd: 0,    buzz: 0,    cricket: 0,    proj: 0,   train: 0,   ev: [['car', 15], ['el', 42], ['steps', 20], ['siren', 80]] },
-  theatre:   { hum: .010, wind: 0,    leaf: 0,    crowd: 0,    buzz: 0,    cricket: 0,    proj: .016, train: 0,  ev: [['film', 11], ['cough', 28]] },
+  nightcity: { hum: .040, wind: .012, leaf: 0,    crowd: 0,    buzz: 0,    cricket: 0,    proj: 0,   train: 0,   ev: [['car', 15], ['el', 42], ['steps', 20]] },
+  theatre:   { hum: .010, wind: 0,    leaf: 0,    crowd: 0,    buzz: 0,    cricket: 0,    proj: .016, train: 0,  ev: [['film', 11]] },
   office:    { hum: .022, wind: 0,    leaf: 0,    crowd: 0,    buzz: .004, cricket: 0,    proj: 0,   train: 0,   ev: [['type', 7], ['paper', 14], ['el', 30], ['tick', 1, true]] },
   room:      { hum: .016, wind: 0,    leaf: 0,    crowd: 0,    buzz: 0,    cricket: 0,    proj: 0,   train: 0,   ev: [['tick', 1, true], ['car', 26], ['paper', 17]] },
-  railroad:  { hum: 0,    wind: .030, leaf: .008, crowd: 0,    buzz: 0,    cricket: .007, proj: 0,   train: 0,   ev: [['whistleFar', 30], ['bird', 13]] },
-  country:   { hum: 0,    wind: .020, leaf: .020, crowd: 0,    buzz: 0,    cricket: .012, proj: 0,   train: 0,   ev: [['whip', 15], ['dogFar', 38], ['carFar', 50]] },
-  cityday:   { hum: .040, wind: .010, leaf: 0,    crowd: .012, buzz: 0,    cricket: 0,    proj: 0,   train: 0,   ev: [['horn', 17], ['el', 26], ['steps', 12]] },
+  railroad:  { hum: 0,    wind: .030, leaf: .008, crowd: 0,    buzz: 0,    cricket: .007, proj: 0,   train: 0,   ev: [['whistleFar', 34]] },
+  country:   { hum: 0,    wind: .020, leaf: .020, crowd: 0,    buzz: 0,    cricket: .012, proj: 0,   train: 0,   ev: [['carFar', 50]] },
+  cityday:   { hum: .040, wind: .010, leaf: 0,    crowd: .012, buzz: 0,    cricket: 0,    proj: 0,   train: 0,   ev: [['el', 26], ['steps', 12]] },
   nightroom: { hum: .030, wind: .008, leaf: 0,    crowd: 0,    buzz: 0,    cricket: 0,    proj: 0,   train: 0,   ev: [['pianoKey', 8], ['paper', 12], ['car', 20]] },
-  eltrain:   { hum: .020, wind: 0,    leaf: 0,    crowd: 0,    buzz: 0,    cricket: 0,    proj: 0,   train: .060, ev: [['clack', 0.62, true], ['screech', 24]] },
-  morning:   { hum: .008, wind: .012, leaf: 0,    crowd: 0,    buzz: 0,    cricket: 0,    proj: 0,   train: 0,   ev: [['sparrow', 3.5], ['bellFar', 44], ['pigeon', 15]] },
+  eltrain:   { hum: .020, wind: 0,    leaf: 0,    crowd: 0,    buzz: 0,    cricket: 0,    proj: 0,   train: .060, ev: [['clack', 0.62, true]] },
+  morning:   { hum: .008, wind: .012, leaf: 0,    crowd: 0,    buzz: 0,    cricket: 0,    proj: 0,   train: 0,   ev: [['bellFar', 44]] },
   lobby:     { hum: .012, wind: 0,    leaf: 0,    crowd: .006, buzz: 0,    cricket: 0,    proj: 0,   train: 0,   ev: [['tick', 1, true], ['paper', 12], ['ding', 36], ['chair', 30]] },
-  duskcity:  { hum: .030, wind: .014, leaf: .008, crowd: 0,    buzz: 0,    cricket: .004, proj: 0,   train: 0,   ev: [['car', 18], ['bird', 22], ['steps', 26]] },
+  duskcity:  { hum: .030, wind: .014, leaf: .008, crowd: 0,    buzz: 0,    cricket: .004, proj: 0,   train: 0,   ev: [['car', 18], ['steps', 26]] },
 };
 // 화음: [베이스 음, 피아노 화음(뿌리음을 뺀 재즈 보이싱), 선율이 고를 음들]
 const BARS = [
@@ -113,7 +113,7 @@ export class Sound {
       case 'horn': this._tone(392, 390, t, 0.5, 0.010, 'square'); this._tone(494, 492, t, 0.5, 0.008, 'square'); break;
       case 'film': { const m = [57, 60, 64, 65, 69][(R() * 5) | 0]; for (const d of [0, 7, 16]) { const g = c.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.008, t + 1.5); g.gain.linearRampToValueAtTime(0, t + 5); const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 900; f.connect(g).connect(this.fx); this._osc('sawtooth', hz(m + d), t, 5, f, 1, R() * 10 - 5); } break; }
       case 'cough': this._burst(t, 0.14, 0.012, 'bandpass', 700, 1.5, 0.01); this._burst(t + 0.22, 0.12, 0.009, 'bandpass', 620, 1.5, 0.01); break;
-      case 'type': { let s = t; for (let i = 0, n = 6 + (R() * 14 | 0); i < n; i++) { this._burst(s, 0.035, 0.016, 'bandpass', 2400 + R() * 900, 4, 0.002); s += 0.11 + R() * 0.16; } if (R() < 0.5) { this._tone(2400, 2380, s + 0.1, 0.6, 0.010); this._burst(s + 0.35, 0.35, 0.012, 'bandpass', 900, 1.2, 0.05); } break; }
+      case 'type': { let s = t; for (let i = 0, n = 6 + (R() * 14 | 0); i < n; i++) { this._burst(s, 0.035, 0.009, 'bandpass', 2400 + R() * 900, 4, 0.002); s += 0.11 + R() * 0.16; } if (R() < 0.5) { this._tone(2400, 2380, s + 0.1, 0.6, 0.010); this._burst(s + 0.35, 0.35, 0.012, 'bandpass', 900, 1.2, 0.05); } break; }
       case 'paper': this._burst(t, 0.35, 0.010, 'highpass', 2600, 0.5, 0.08); if (R() < 0.5) this._burst(t + 0.4, 0.25, 0.008, 'highpass', 3200, 0.5, 0.05); break;
       case 'tick': this._burst(t, 0.025, 0.010, 'bandpass', (this._tk = !this._tk) ? 2100 : 1700, 6, 0.002); break;
       case 'ding': this._bellTone(1568, t, 0.008, 1.6); break;
