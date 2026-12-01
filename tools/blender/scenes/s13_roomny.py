@@ -15,8 +15,8 @@ for i in range(8):
     x = -18.5 + i * 4.9
     if abs(x + 0.6) > 4: B(f'ow{i}', x, x + 1.3, 6.2, 8.4, 0, 0.05, M['pane'] if 'pane' in M else M['fac'], 'shell')
 # 방
-B('back', -2.8, 2.8, F0, Y1, -5.2, -5, M['wall'], 'interior'); B('sL', -2.86, -2.8, F0, Y1, -5, -0.02, M['wallS'], 'interior'); B('sR', 2.8, 2.86, F0, Y1, -5, -0.02, M['wallS'], 'interior')
-B('rfloor', -2.8, 2.8, F0 - 0.05, F0, -5, 0, M['floor'], 'interior'); B('rceil', -2.8, 2.8, Y1 - 0.05, Y1, -5, 0, M['ceil'], 'interior')
+B('back', -2.8, 2.8, F0, Y1, -5.2, -5, M['wall'], 'interior'); B('sL', -2.78, -2.72, F0, Y1, -5, -0.02, M['wallS'], 'interior'); B('sR', 2.72, 2.78, F0, Y1, -5, -0.02, M['wallS'], 'interior')   # 바깥 벽면과 겹치지 않게 안쪽으로
+B('rfloor', -2.8, 2.8, F0 + 0.01, F0 + 0.04, -5, -0.02, M['floor'], 'interior'); B('rceil', -2.8, 2.8, Y1 - 0.08, Y1 - 0.03, -5, -0.02, M['ceil'], 'interior')
 B('door', -0.55, 0.55, F0, F0 + 2.4, -5, -4.94, M['door'], 'interior'); B('doorP', -0.4, 0.4, F0 + 0.3, F0 + 2.1, -4.94, -4.92, M['doorP'], 'interior')
 B('p1', -2.3, -1.3, F0 + 1.5, F0 + 2.3, -5, -4.95, M['frame'], 'props'); B('p1i', -2.2, -1.4, F0 + 1.6, F0 + 2.2, -4.95, -4.93, M['pic1'], 'props'); B('p2', 1.3, 2.2, F0 + 1.6, F0 + 2.3, -5, -4.95, M['frame'], 'props'); B('p2i', 1.4, 2.1, F0 + 1.7, F0 + 2.2, -4.95, -4.93, M['pic2'], 'props')
 # 붉은 안락의자, 둥근 탁자, 피아노와 의자

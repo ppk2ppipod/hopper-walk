@@ -383,39 +383,23 @@ export function buildWorld(scene, opt = {}) {
     baked(k, 'assets/city.glb?v=1', { figs: [['walkA', 90, 'walk'], ['walkB', -90, 'walk']], walkers: [['walkA', [[-24, -0.4], [22, 0.6]], 0.7, 2], ['walkB', [[30, 0.8], [-12, -1.2]], 0.6, 3]], walkShadow: { sun: [-0.5, -0.62, 1.7], color: 0x3a3c38, opacity: 0.5 }, flicker: 0 });
   });
 
-  // ============ 12. 코너 살롱 ============
+  // ============ 12. 코너 살롱 (뉴욕의 모퉁이) ============
   set(12, k => {
-    ground(k, mat('#8c8c84'), 220); k.b(M.walk, -40, 10.5, 0, 0.14, -16, 3.2); k.b(M.walk, 7.5, 10.5, 0, 0.14, -60, -16);
-    // 모퉁이의 붉은 벽돌 건물, 아래층은 짙은 초록의 술집
-    block(k, -9, 7.5, -15, -2, 13.4, M.brick, 'z+ x+', { y0: 5.2, floors: 2, fh: 3.6, bay: 2.8, wh: 2.1, win: M.winD, trim: mat('#c9c0a0'), shade: (i, f) => (i + f) % 2 ? [M.shade, 0.4] : [mat('#e8e4d4'), 0.3], corn: M.brickD });
-    k.b(M.greenD, -9.06, 7.56, 0.14, 4.2, -2.06, -1.94); k.b(M.greenD, 7.44, 7.56, 0.14, 4.2, -15, -2);
-    for (const [a, b] of [[-8.2, -4.4], [-3.6, 0.2], [2.4, 6.2]]) { k.b(mat('#2a3a34'), a, b, 1.0, 3.3, -1.94, -1.9); k.b(mat('#c9a04c'), a, b, 2.5, 2.56, -1.9, -1.88); }
-    k.b(mat('#3a2418'), 0.7, 1.9, 0.14, 3.0, -1.94, -1.9); k.b(mat('#c9a04c'), -8.6, 7, 3.5, 4.0, -1.94, -1.9); for (let i = 0; i < 12; i++) if (i !== 5) k.b(M.greenD, -7.8 + i * 1.2, -7.1 + i * 1.2, 3.62, 3.88, -1.9, -1.88);
-    for (const [a, b] of [[-13.5, -10.2], [-8.6, -5], [-3.8, -2.6]]) k.b(mat('#2a3a34'), 7.56, 7.6, 1.0, 3.3, a, b);
-    lamp(k, -11.5, 1.6, 5, false); hydrant(k, 9, 0.6); cyl(k, mat('#3a2c20'), 9.4, 0, -3.2, 0.12, 9, 8); k.b(mat('#3a2c20'), 8.2, 10.6, 8.2, 8.34, -3.26, -3.14);
-    // 뒤편의 공장 굴뚝과 회색 건물들
-    block(k, -38, -11, -16, -3, 10, mat('#7a4a3a'), 'z+', { win: M.winD }); block(k, 16, 44, -30, -6, 9, mat('#8a8474'), 'x- z+', { win: M.winD }); block(k, 12, 40, -70, -40, 16, mat('#6a6a64'), 'x- z+', { win: M.winD });
+    ground(k, mat('#8c8c84'), 220);
+    k.col(-9, 7.5, -15, -2, 13.4); k.col(-38, -11, -16, -3, 10); k.col(16, 44, -30, -6, 9); k.col(12, 40, -70, -40, 16); k.col(9.3, 9.5, -3.3, -3.1, 9);
+    // 뒤편 공장 굴뚝의 연기
     const sm = new THREE.SpriteMaterial({ map: cloudTex(), color: 0xd8d4cc, transparent: true, opacity: 0.6, depthWrite: false }), puffs = [];
-    for (const [x, z, h] of [[24, -52, 34], [34, -58, 28], [-26, -40, 30]]) { k.solid(mat('#5a3a30'), x - 1.2, x + 1.2, 0, h, z - 1.2, z + 1.2); for (let i = 0; i < 7; i++) { const sp = new THREE.Sprite(sm); k.g.add(sp); puffs.push({ sp, x: k.o.x + x, z: k.o.z + z, h, o: i / 7 }); } }
+    for (const [x, z, h] of [[24, -52, 34], [34, -58, 28], [-26, -40, 30]]) for (let i = 0; i < 7; i++) { const sp = new THREE.Sprite(sm); k.g.add(sp); puffs.push({ sp, x: k.o.x + x, z: k.o.z + z, h, o: i / 7 }); }
     k.anim((dt, t) => { for (const p of puffs) { const q = (t * 0.03 + p.o) % 1; p.sp.position.set(p.x - q * 26, p.h + 2 + q * 9, p.z); const s = 5 + q * 16; p.sp.scale.set(s, s * 0.7, 1); } });
+    baked(k, 'assets/saloon.glb?v=1', { figs: [['m1', 17, 'stand'], ['m2', -46, 'stand'], ['m3', 149, 'stand'], ['w1', -137, 'stand'], ['walker', 90, 'walk']],
+      walkers: [['walker', [[-15, 1.8], [5, 1.8]], 0.6, 4]], walkShadow: { sun: [-0.55, -0.62, 1.7], color: 0x4a4a44, opacity: 0.45 }, flicker: 0 });
   });
 
   // ============ 13. 밤의 방 (뉴욕의 방) ============
   set(13, k => {
-    NIGHT(k); k.b(M.walkN, -30, 30, 0, 0.14, 0, 4);
-    const d = mat('#232826'), f0 = 1.1, y1 = 4.3;
-    // 어두운 석조 건물, 그 한가운데 밝게 열린 창
-    k.b(d, -20, 20, 0, f0, -8, 0); k.b(d, -20, 20, y1, 14, -8, 0); k.b(d, -20, -2.8, f0, y1, -8, 0); k.b(d, 2.8, 20, f0, y1, -8, 0); k.col(-20, 20, -8, 0, f0); k.col(-20, -2.8, -8, 0, 14); k.col(2.8, 20, -8, 0, 14);
-    k.b(M.stoneN, -3.2, 3.2, f0 - 0.25, f0, -0.1, 0.35); k.b(M.stoneN, -3.2, 3.2, y1, y1 + 0.3, -0.1, 0.3); for (const x of [-3.05, 2.75]) k.b(M.stoneN, x, x + 0.3, f0, y1, 0, 0.25);
-    k.b(lit('#cbc47c'), -2.8, 2.8, f0, y1, -5.2, -5); k.b(lit('#bdb672'), -2.8, -2.74, f0, y1, -5, -0.02); k.b(lit('#bdb672'), 2.74, 2.8, f0, y1, -5, -0.02); k.b(lit('#6a5a3a'), -2.8, 2.8, f0 - 0.05, f0, -5, 0); k.b(lit('#e4dfb8'), -2.8, 2.8, y1 - 0.05, y1, -5, 0);
-    k.col(-2.8, 2.8, -5.2, -5, 14); k.col(-2.8, 2.8, -5, -0.05, f0, { nocam: true });
-    k.b(lit('#7a4a2a'), -0.55, 0.55, f0, f0 + 2.4, -5, -4.94); k.b(lit('#5a3620'), -0.4, 0.4, f0 + 0.3, f0 + 2.1, -4.94, -4.92);
-    k.b(lit('#3a2a20'), -2.3, -1.3, f0 + 1.5, f0 + 2.3, -5, -4.95); k.b(lit('#7a8a6a'), -2.2, -1.4, f0 + 1.6, f0 + 2.2, -4.95, -4.93); k.b(lit('#3a2a20'), 1.3, 2.2, f0 + 1.6, f0 + 2.3, -5, -4.95); k.b(lit('#8a6a4a'), 1.4, 2.1, f0 + 1.7, f0 + 2.2, -4.95, -4.93);
-    chair(k, -1.7, -2.3, Math.PI / 2, lit('#7a2e26'), 'rn0', f0, true);
-    cyl(k, lit('#e8e4d4'), 0, f0 + 0.7, -2.6, 0.5, 0.05, 20); cyl(k, lit('#4a3020'), 0, f0, -2.6, 0.06, 0.7, 8);
-    k.b(lit('#3a2418'), 2.0, 2.7, f0, f0 + 1.3, -3.6, -1.9); k.b(lit('#f0ece0'), 1.82, 2.0, f0 + 0.72, f0 + 0.78, -3.5, -2.0); k.b(lit('#2a1a12'), 1.8, 2.0, f0 + 0.6, f0 + 0.72, -3.6, -1.9); k.b(lit('#f0ece0'), 2.0, 2.04, f0 + 0.95, f0 + 1.25, -3.0, -2.5);
-    cyl(k, lit('#3a2418'), 1.3, f0, -2.75, 0.18, 0.46, 12); k.seat('rn1', 1.3, -2.75, Math.PI / 2, f0 + 0.5);
-    k.light(0, 3.9, -2.4, '#fff2b8', 24, 12);
+    NIGHT(k);
+    k.col(-20, 20, -8, 0, 1.1); k.col(-20, -2.8, -8, 0, 14); k.col(2.8, 20, -8, 0, 14); k.col(-2.8, 2.8, -5.2, -5, 14); k.col(-2.8, 2.8, -5, -0.05, 1.1, { nocam: true });
+    baked(k, 'assets/roomny.glb?v=1', { figs: [['man', 90, 'read'], ['woman', 72, 'cup']], flicker: 0.006 });
   });
 
   // ============ 14. 케이프 코드의 저녁 ============
