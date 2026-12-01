@@ -119,7 +119,7 @@ def metaobj(name, build, m, at, yaw):
     o.data.materials.append(m)
     return o
 
-def figure(name, at, yaw, pose, cloth, skin, hair=None, hat=None, bare_arms=False, cap=None, long=False):
+def figure(name, at, yaw, pose, cloth, skin, hair=None, hat=None, bare_arms=False, cap=None, long=False, woman=False):
     """앉거나 숙인 사람. 앞쪽은 -Y. 옷·살·머리칼을 따로 빚어 서로 다른 색면이 되게 한다."""
     P = pose
     def cloth_part(mb):
@@ -132,7 +132,7 @@ def figure(name, at, yaw, pose, cloth, skin, hair=None, hat=None, bare_arms=Fals
                 sh = (s * 0.215, P['sh'][1], P['sh'][2]); el = (s * P['elX'], P['el'][1], P['el'][2]); ha = (s * P['haX'], P['ha'][1], P['ha'][2])
                 capsule(mb, sh, el, 0.058); capsule(mb, el, ha, 0.048)
     def skin_part(mb):
-        ellip(mb, P['head'], 0.092, 0.108, 0.122); capsule(mb, P['neck0'], P['neck1'], 0.048)
+        capsule(mb, P['neck0'], P['neck1'], 0.048)
         for s in (-1, 1):
             ha = (s * P['haX'], P['ha'][1], P['ha'][2]); ellip(mb, ha, 0.045, 0.055, 0.03)
             if bare_arms:
@@ -142,10 +142,21 @@ def figure(name, at, yaw, pose, cloth, skin, hair=None, hat=None, bare_arms=Fals
     hx, hy, hz = P['head']
     def place(o):
         o.parent = None; o.location = Vector(at) + Vector((math.cos(yaw) * o.location.x - math.sin(yaw) * o.location.y, math.sin(yaw) * o.location.x + math.cos(yaw) * o.location.y, o.location.z)); o.rotation_euler = (0, 0, yaw); return o
+    # 머리와 얼굴: 호퍼처럼 단순한 면으로. 눈썹 뼈가 눈에 그늘을 드리우고, 코와 턱이 옆모습을 만든다
+    def part(tag, x, y, z, sx, sy, sz, m): return place(ball(name + tag, hx + x, hy + y, hz + z, 1.0, m, 'fig', sx, sy, sz))
+    part('_head', 0, 0, 0, 0.092, 0.108, 0.122, skin)
+    part('_jaw', 0, -0.026, -0.082, 0.060, 0.050, 0.040, skin); part('_chin', 0, -0.064, -0.098, 0.026, 0.018, 0.018, skin)
+    part('_nose', 0, -0.108, -0.014, 0.013, 0.022, 0.032, skin); part('_noseT', 0, -0.118, -0.034, 0.016, 0.014, 0.011, skin)
+    part('_brow', 0, -0.090, 0.036, 0.064, 0.024, 0.013 if not woman else 0.008, skin)
+    for sd in (-1, 1):
+        part('_ear%d' % sd, sd * 0.091, 0.008, -0.008, 0.010, 0.020, 0.028, skin)
+        part('_eye%d' % sd, sd * 0.034, -0.097, 0.013, 0.015, 0.008, 0.0065, FACE['eye'])
+        part('_eb%d' % sd, sd * 0.036, -0.101, 0.045 if not woman else 0.040, 0.022, 0.008, 0.0045, FACE['brow'])
+    part('_mouth', 0, -0.094, -0.060, 0.021 if not woman else 0.019, 0.008, 0.0055 if not woman else 0.008, FACE['lipW'] if woman else FACE['lip'])
     if hair:
         place(ball(name + '_hair', hx, hy + 0.022, hz + 0.02, 0.112, hair, 'fig', 0.95, 1.0, 1.0))
         if long:   # 어깨까지 내려오는 머리
-            place(ball(name + '_hair2', hx, hy + 0.06, hz - 0.06, 0.118, hair, 'fig', 1.05, 0.8, 1.15)); place(ball(name + '_hair3', hx, hy + 0.075, hz - 0.17, 0.10, hair, 'fig', 1.15, 0.7, 1.0))
+            place(ball(name + '_hair2', hx, hy + 0.07, hz - 0.05, 0.118, hair, 'fig', 1.02, 0.75, 1.15)); place(ball(name + '_hair3', hx, hy + 0.095, hz - 0.15, 0.095, hair, 'fig', 1.05, 0.6, 1.0))
     if hat:      # 중절모: 낮은 원통 + 넓은 챙
         place(cyl(name + '_hatc', hx, hy, hz + 0.075, hz + 0.19, 0.105, hat, 'fig', r2=0.094))
         place(cyl(name + '_hatb', hx, hy, hz + 0.07, hz + 0.085, 0.185, hat, 'fig'))
@@ -246,9 +257,10 @@ for o in FAC:
 box('dark_r', 16, 60, 9, 40, 0, 13, M['pane'], 'far')
 
 # 인물 넷
+FACE = dict(eye=mat('f_eye', '#2a1d18', vary=0.0), brow=mat('f_brow', '#3a2a20', vary=0.0), lip=mat('f_lip', '#8a5142', vary=0.0), lipW=mat('f_lipW', '#a82a26', vary=0.0))
 figure('man', (-1.72, 0.85, Y0 - 0.12), math.pi, dict(SIT, chest=(0, -0.10, 1.25), head=(0, -0.20, 1.55), neck0=(0, -0.11, 1.40), neck1=(0, -0.17, 1.48), sh=(0, -0.10, 1.36), lean=Quaternion((1, 0, 0), math.radians(-24))), M['suit'], M['skin'], hat=M['hat'])
 figure('gent', (-0.72, 5.25, Y0 - 0.12), math.radians(14), SIT, M['suit2'], M['skin'], hat=M['hat'])
-figure('lady', (0.17, 5.25, Y0 - 0.12), math.radians(-6), dict(SIT, el=(0, -0.30, 1.14), ha=(0, -0.40, 1.34), haX=0.06, elX=0.20), M['red'], M['skinW'], hair=M['hairR'], bare_arms=True, long=True)
+figure('lady', (0.17, 5.25, Y0 - 0.12), math.radians(-6), dict(SIT, el=(0, -0.30, 1.14), ha=(0, -0.40, 1.34), haX=0.06, elX=0.20), M['red'], M['skinW'], hair=M['hairR'], bare_arms=True, long=True, woman=True)
 figure('cook', (1.51, 3.05, Y0), math.radians(-75), BEND, M['white'], M['skin'], hair=M['hairB'], cap=M['white'])
 
 # 유리 (굽지 않는다 — 앱에서 따로 그린다)
@@ -293,15 +305,17 @@ scene.cycles.use_denoising = True
 scene.view_settings.view_transform = 'Standard'
 scene.view_settings.exposure = 0.0
 
-if MODE == 'preview':
+if MODE in ('preview', 'face'):
     GL.node_tree.nodes.clear()                       # 미리보기에서는 유리를 뺀다(빛 계산을 가리지 않게)
     for o in scene.objects:
         if o.get('grp') == 'glass': o.hide_render = True
     cam = bpy.data.cameras.new('cam'); co = bpy.data.objects.new('cam', cam); col.objects.link(co); scene.camera = co
     co.location = (3.12, -11.29, 1.62); tgt = Vector((-1.76, -0.32, 2.08)); co.rotation_euler = (tgt - co.location).to_track_quat('-Z', 'Y').to_euler()
     cam.sensor_fit = 'VERTICAL'; cam.angle_y = math.radians(30.5)
-    scene.render.resolution_x = 1280; scene.render.resolution_y = 700
-    out = os.path.join(ROOT, '_local', 'test', 'blender_preview.png'); scene.render.filepath = out; scene.render.image_settings.file_format = 'PNG'
+    if MODE == 'face':
+        co.location = (0.9, 2.6, 1.72); tgt = Vector((0.2, 5.1, 1.62)); co.rotation_euler = (tgt - co.location).to_track_quat('-Z', 'Y').to_euler(); cam.angle_y = math.radians(34); scene.cycles.samples = 48
+    scene.render.resolution_x = 1280 if MODE == 'preview' else 900; scene.render.resolution_y = 700 if MODE == 'preview' else 500
+    out = os.path.join(ROOT, '_local', 'test', 'blender_%s.png' % MODE); scene.render.filepath = out; scene.render.image_settings.file_format = 'PNG'
     bpy.ops.render.render(write_still=True)
     print('PREVIEW_OK', out)
 
