@@ -178,6 +178,18 @@ export function buildWorld(scene, opt = {}) {
   const tree = (k, x, z, h, rad, m = M.grassD, tm = M.woodD) => { k.b(tm, x - 0.16, x + 0.16, 0, h, z - 0.16, z + 0.16); ball(k, m, x, h + rad * 0.5, z, rad, 1, 0.85, 1); k.col(x - 0.2, x + 0.2, z - 0.2, z + 0.2, h); };
   const hydrant = (k, x, z, m = M.red) => { cyl(k, m, x, 0, z, 0.14, 0.62, 10); ball(k, m, x, 0.66, z, 0.15); k.b(m, x - 0.24, x + 0.24, 0.36, 0.46, z - 0.06, z + 0.06); k.col(x - 0.15, x + 0.15, z - 0.15, z + 0.15, 0.7); };
   const NIGHT = (k) => ground(k, M.roadN);
+  const texLoader = new THREE.TextureLoader(), figTex = {};
+  // url 그림의 가로 [px0, px1] 구간(전체 폭 W)을 잘라, 높이 h(m)의 판으로 (x, y, z)에 세운다. face: 판이 바라볼 지점 [x, z]
+  const card = (k, url, W, px0, px1, x, yc, z, h, aspect, face) => {
+    const base = figTex[url] || (figTex[url] = texLoader.load(url)); base.colorSpace = THREE.SRGBColorSpace;
+    const t = base.clone(); t.repeat.set((px1 - px0) / W, 1); t.offset.set(px0 / W, 0); t.needsUpdate = true; t.colorSpace = THREE.SRGBColorSpace;
+    const m = new THREE.MeshLambertMaterial({ map: t, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: 0.3, color: 0xb8b8b8, alphaTest: 0.5, side: THREE.DoubleSide });
+    const me = k.mesh(new THREE.PlaneGeometry(h * aspect, h), m, x, yc, z);
+    me.customDepthMaterial = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: t, alphaTest: 0.5 });
+    me.customDistanceMaterial = new THREE.MeshDistanceMaterial({ map: t, alphaTest: 0.5 });
+    if (face) me.rotation.y = Math.atan2(face[0] - x, face[1] - z);
+    return me;
+  };
 
   // ============ 0. 밤을 지새우는 사람들 ============
   // 원작: 어두운 길모퉁이의 식당. 긴 유리벽이 왼쪽에서 둥글게 휘어 돌고, 실내의 누런 불빛이 보도 위로 쏟아진다.
@@ -221,8 +233,12 @@ export function buildWorld(scene, opt = {}) {
     const cw = lit('#7c3c22', 'wood'), ct = lit('#a2603a', 'wood');
     for (const [x0, x1, z0, z1] of [[-3.2, 10.4, -2.0, -1.4], [-0.6, 10.4, -4.6, -4.0], [-3.2, -2.6, -3.4, -2.0], [9.8, 10.4, -4.0, -2.0]]) { k.b(cw, x0, x1, y0, 1.08, z0, z1); k.b(ct, x0 - 0.07, x1 + 0.07, 1.08, 1.14, z0 - 0.07, z1 + 0.07); }
     k.q(cw, [-3.2, y0, -3.4], [-0.6, y0, -4.6], [-0.6, 1.08, -4.6], [-3.2, 1.08, -3.4]); k.q(ct, [-3.27, 1.14, -3.4], [-0.6, 1.14, -4.67], [-0.6, 1.14, -4.0], [-2.6, 1.14, -3.1]);
-    for (const [x, z] of [[-2, -0.85], [-0.6, -0.85], [0.8, -0.85], [2.2, -0.85], [3.6, -0.85], [5, -0.85], [6.4, -0.85], [7.8, -0.85], [1.4, -5.25], [2.5, -5.25], [3.6, -5.25], [4.7, -5.25], [5.8, -5.25], [7, -5.25]]) { cyl(k, lit('#57492f', 'wood'), x, y0, z, 0.045, 0.6, 8); cyl(k, lit('#8f4d2b', 'wood'), x, y0 + 0.6, z, 0.18, 0.07, 16); }
-    k.seat('nh0', -0.6, -0.85, Math.PI, y0 + 0.68); k.seat('nh1', 3.6, -5.25, 0, y0 + 0.68); k.seat('nh2', 4.7, -5.25, 0, y0 + 0.68);
+    for (const [x, z] of [[-2, -0.85], [0.8, -0.85], [2.2, -0.85], [3.6, -0.85], [5, -0.85], [6.4, -0.85], [7.8, -0.85], [1.4, -5.25], [2.5, -5.25], [3.6, -5.25], [4.7, -5.25], [5.8, -5.25], [7, -5.25]]) { cyl(k, lit('#57492f', 'wood'), x, y0, z, 0.045, 0.6, 8); cyl(k, lit('#8f4d2b', 'wood'), x, y0 + 0.6, z, 0.18, 0.07, 16); }
+    { const F = 'assets/diner_figs.png', cam = [-5.2, 9];
+      card(k, F, 1344, 0, 280, -0.6, 0.045 + 0.95, -0.85, 1.9, 280 / 576, cam);          // 등을 보인 남자 (의자째)
+      card(k, F, 1344, 280, 660, 3.5, 1.02 + 0.45, -5.0, 0.9, 380 / 576, cam);           // 중절모의 남자
+      card(k, F, 1344, 660, 1010, 4.55, 1.02 + 0.45, -5.0, 0.9, 350 / 576, cam);         // 붉은 옷의 여인
+      card(k, F, 1344, 1010, 1344, 6.6, 0.9 + 0.5, -3.1, 1.0, 334 / 576, cam); }         // 흰 옷의 점원
     // 뒷벽: 커피 통 둘, 선반, 누런 문
     k.b(cw, 6.6, 9.2, y0, 1.1, -6.55, -5.9); for (const x of [7.4, 8.3]) { cyl(k, lit('#aeb0a2', 'paint'), x, 1.1, -6.2, 0.24, 0.8, 16); cyl(k, lit('#85877b', 'paint'), x, 1.9, -6.2, 0.1, 0.16, 10); cyl(k, lit('#6a6c62'), x, 1.32, -5.95, 0.03, 0.06, 6); }
     k.b(lit('#b9893c', 'wood'), 10.3, 11.5, y0, 2.5, -6.58, -6.52); k.b(lit('#d9cf8e'), 10.6, 11.2, 1.45, 2.2, -6.52, -6.5);
@@ -253,8 +269,9 @@ export function buildWorld(scene, opt = {}) {
     for (const x of [-2.6, 0.2, 3]) for (const z of [-3.2, -0.6, 2]) { ball(k, glow('#f6ecc0'), x, 3.6, z, 0.17, 1, 0.55, 1); cyl(k, lit('#6c5a36'), x, 3.62, z, 0.2, 0.08, 12); }
     // 둥근 대리석 탁자와 두 의자
     cyl(k, lit('#dedacd', 'stone'), 0.2, 0.73, -1.9, 0.56, 0.05, 28); cyl(k, lit('#2e241c', 'wood'), 0.2, 0.05, -1.9, 0.05, 0.68, 8); cyl(k, lit('#2e241c', 'wood'), 0.2, 0, -1.9, 0.3, 0.05, 14); k.col(-0.1, 0.5, -2.2, -1.6, 0.8);
-    chair(k, 0.2, -2.78, 0.2, lit('#3f2617', 'wood'), 'au0'); chair(k, 1.02, -1.02, Math.PI + 0.45, lit('#3f2617', 'wood'));
-    cyl(k, lit('#eeebdd'), 0.34, 0.78, -2.02, 0.04, 0.065, 10); cyl(k, lit('#eeebdd'), 0.34, 0.78, -2.02, 0.085, 0.012, 14); cyl(k, lit('#eeebdd'), -0.08, 0.78, -1.72, 0.1, 0.012, 14);
+    chair(k, 0.2, -2.86, 0.2, lit('#3f2617', 'wood'));
+    card(k, 'assets/automat_fig.png', 880, 0, 880, 0.2, -0.02 + 0.72, -2.62, 1.44, 880 / 1168, [0.55, 2.0]); chair(k, 1.02, -1.02, Math.PI + 0.45, lit('#3f2617', 'wood'));
+    cyl(k, lit('#eeebdd'), 0.34, 0.78, -2.02, 0.085, 0.012, 14); cyl(k, lit('#eeebdd'), -0.08, 0.78, -1.72, 0.1, 0.012, 14);
     // 창턱의 과일 그릇, 왼쪽의 방열기, 오른쪽 벽의 문
     ball(k, lit('#b9a468', 'paint'), 2.3, 1.12, -4.84, 0.24, 1, 0.45, 1); for (const [a, b, c] of [[2.2, '#b9422e', 0.09], [2.38, '#c9973a', 0.085], [2.3, '#a8382a', 0.085]]) ball(k, lit(b), a, 1.24, -4.84 + (a - 2.3) * 0.3, c);
     for (let i = 0; i < 9; i++) k.b(lit('#4e493f', 'stone'), -4.6 + i * 0.15, -4.5 + i * 0.15, 0.1, 0.78, -4.9, -4.7); k.b(lit('#4e493f', 'stone'), -4.62, -3.28, 0.78, 0.82, -4.92, -4.68);
