@@ -11,13 +11,13 @@ export function makePost(opt = {}) {
       tColor: { value: null }, tDepth: { value: null }, uRes: { value: new THREE.Vector2(1, 1) },
       uTime: { value: 0 }, uNear: { value: 0.1 }, uFar: { value: 900 }, uNight: { value: 0 }, uStroke: { value: 7 }, uKuwa: { value: 1.3 },
       uCanvas: { value: 1 }, uPr: { value: 1 }, tOld: { value: null }, uPaint: { value: 1 }, uPaintMode: { value: 0 }, uPaintSeed: { value: 0 }, uScan: { value: 0 },
-      uFade: { value: 1 }, uOil: { value: 0 }, uSat: { value: 0.92 }, uGain: { value: 1 }, uLift: { value: new THREE.Vector3(0.012, 0.016, 0.02) },
+      uInk: { value: 1 }, uSoft: { value: 1 }, uFade: { value: 1 }, uOil: { value: 0 }, uSat: { value: 0.92 }, uGain: { value: 1 }, uLift: { value: new THREE.Vector3(0.012, 0.016, 0.02) },
       uInvProj: { value: new THREE.Matrix4() }, uCamW: { value: new THREE.Matrix4() }, uCamPos: { value: new THREE.Vector3() },
     },
     vertexShader: `varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy,0.0,1.0); }`,
     fragmentShader: `
       uniform sampler2D tColor, tDepth; uniform vec2 uRes; uniform float uTime,uNear,uFar,uNight,uStroke,uKuwa;
-      uniform mat4 uInvProj, uCamW; uniform vec3 uCamPos; uniform float uCanvas, uPr, uScan, uOil, uSat, uGain, uFade; uniform vec3 uLift;
+      uniform mat4 uInvProj, uCamW; uniform vec3 uCamPos; uniform float uCanvas, uPr, uScan, uOil, uSat, uGain, uFade, uInk, uSoft; uniform vec3 uLift;
       float h2(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
       float vn2(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f); return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y); }
       varying vec2 vUv;
@@ -125,10 +125,10 @@ export function makePost(opt = {}) {
         vec3 col=S(uv);
         vec2 o=px*1.7*uPr;
         vec3 ca=S(uv+vec2(o.x,0.0)), cb=S(uv-vec2(o.x,0.0)), cc=S(uv+vec2(0.0,o.y)), cd=S(uv-vec2(0.0,o.y));
-        col=mix(col,(ca+cb+cc+cd)*0.25,mix(0.5,0.42,uOil));                                   // 마르기 전에 옆 색과 섞인다
+        col=mix(col,(ca+cb+cc+cd)*0.25,mix(0.5,0.42,uOil)*uSoft);                                   // 마르기 전에 옆 색과 섞인다
         #ifndef LITE
         vec2 o2=px*4.5*uPr; vec3 wide=(S(uv+o2)+S(uv-o2)+S(uv+vec2(o2.x,-o2.y))+S(uv+vec2(-o2.x,o2.y)))*0.25;
-        col=mix(col,wide,mix(0.25,0.18,uOil));
+        col=mix(col,wide,mix(0.25,0.18,uOil)*uSoft);
         #endif
         float edge=length(ca-cb)+length(cc-cd);
         col*=1.0-smoothstep(0.05,0.45,edge)*0.20*(1.0-uOil*0.3);
@@ -136,7 +136,7 @@ export function makePost(opt = {}) {
         { float dC=lin(uv); vec2 q=px*1.4*uPr;
           float ex=lin(uv+vec2(q.x,0.0))+lin(uv-vec2(q.x,0.0))-2.0*dC, ey=lin(uv+vec2(0.0,q.y))+lin(uv-vec2(0.0,q.y))-2.0*dC;
           float ln=smoothstep(0.035,0.11,(abs(ex)+abs(ey))/dC)*(1.0-smoothstep(40.0,140.0,dC));
-          col=mix(col, col*0.28+vec3(0.012,0.022,0.024), ln*0.8*uOil); }                              // 색면의 가장자리에 고인 물감
+          col=mix(col, col*0.28+vec3(0.012,0.022,0.024), ln*0.8*uOil*uInk); }                              // 색면의 가장자리에 고인 물감
         float wash=0.5, gran=0.5;
         if(dist<420.0){ wash=n3(wp*0.33)*0.55+n3(wp*1.05+7.0)*0.45; gran=n3(wp*8.0)*0.6+n3(wp*21.0+3.0)*0.4; }
         else { vec3 dir=normalize(wp-uCamPos); wash=n3(dir*5.0)*0.6+n3(dir*13.0+2.0)*0.4; gran=n3(dir*70.0); }

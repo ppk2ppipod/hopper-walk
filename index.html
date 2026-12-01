@@ -18,11 +18,11 @@
 } }
 </script>
 <style>
-  :root { --ink:#1f3a34; --paper:#efe8c8; --gold:#c9a04c; --st:env(safe-area-inset-top, 0px); --sb:env(safe-area-inset-bottom, 0px); --sl:env(safe-area-inset-left, 0px); }
+  :root { --ink:#e8e2c4; --paper:#101616; --gold:#c9a04c; --st:env(safe-area-inset-top, 0px); --sb:env(safe-area-inset-bottom, 0px); --sl:env(safe-area-inset-left, 0px); }
   * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
   html,body { margin:0; height:100%; overflow:hidden; background:#0b1416; font-family:'Gowun Batang',serif; color:var(--ink); user-select:none; -webkit-user-select:none; touch-action:none; overscroll-behavior:none; }
   #c { position:fixed; inset:0; width:100%; height:100%; display:block; }
-  .panel { background:rgba(246,242,234,.93); border:2px solid #2a3a7a; box-shadow:0 0 0 4px rgba(156,196,168,.6), 0 10px 30px rgba(10,15,40,.45); border-radius:6px 14px 8px 12px; }
+  .panel { background:rgba(16,22,22,.78); border:1px solid rgba(232,226,196,.28); box-shadow:none; border-radius:0; color:#e8e2c4; }   /* 미술관의 캡션처럼: 가는 선, 평평한 면, 장식 없음 */
   kbd { display:inline-block; min-width:22px; padding:1px 7px; margin:0 1px; border:1.5px solid #2a3a7a; border-bottom-width:3px; border-radius:5px; background:#fff8e2; font-family:inherit; font-size:13px; text-align:center; color:#3a4270; }
   @keyframes pulse { 50% { opacity:.45; } }
 
@@ -30,15 +30,15 @@
   #start { position:fixed; inset:0; display:grid; place-items:center; background:radial-gradient(ellipse at center, rgba(16,26,70,.25), rgba(8,12,34,.8)); z-index:20; transition:opacity 1.2s; cursor:pointer; }
   #start.gone { opacity:0; pointer-events:none; }
   #start .card { width:min(560px,88%); padding:30px 30px 26px; text-align:center; }
-  #start h1 { margin:0; font-size:clamp(28px,7vmin,44px); letter-spacing:2px; color:#1f3a34; }
-  #start h1 em { font-style:normal; color:#b03a2a; }
+  #start h1 { margin:0; font-size:clamp(28px,7vmin,44px); letter-spacing:2px; color:#e8e2c4; font-weight:400; }
+  #start h1 em { font-style:normal; color:#c9a04c; }
   #start .sub { font-family:'Nanum Pen Script',cursive; font-size:clamp(20px,4.6vmin,28px); color:#5a4a2a; margin:6px 0 0; }
-  #startMsg { margin-top:20px; font-size:clamp(16px,3.6vmin,20px); color:#8a4a2a; animation:pulse 1.6s infinite; }
+  #startMsg { margin-top:20px; font-size:clamp(16px,3.6vmin,20px); color:#a8a48c; animation:pulse 1.6s infinite; }
   #start:not(.ready) #startMsg { animation:none; color:#555; }
   /* 손으로 쓴 서명: 왼쪽에서 오른쪽으로 써 내려가듯 나타난다 */
-  #madeby { display:inline-block; margin-top:16px; font-family:'Caveat','Nanum Pen Script',cursive; font-size:clamp(26px,6vmin,38px); font-weight:600; color:#1f3a34; transform:rotate(-4deg); white-space:nowrap; clip-path:inset(-20% 100% -20% 0); position:relative; }
+  #madeby { display:inline-block; margin-top:16px; font-family:'Caveat','Nanum Pen Script',cursive; font-size:clamp(26px,6vmin,38px); font-weight:600; color:#e8e2c4; transform:rotate(-4deg); white-space:nowrap; clip-path:inset(-20% 100% -20% 0); position:relative; }
   #start.ready #madeby { animation:write 2.2s .4s cubic-bezier(.45,.05,.55,.95) forwards; }
-  #madeby::after { content:''; position:absolute; left:2%; right:0; bottom:2px; height:2px; background:#b03a2a; border-radius:2px; transform:rotate(-1deg); }
+  #madeby::after { content:''; position:absolute; left:2%; right:0; bottom:2px; height:1px; background:#c9a04c; border-radius:0; transform:rotate(-1deg); }
   @keyframes write { to { clip-path:inset(-20% -4% -20% 0); } }
   #start small { display:block; margin-top:12px; font-size:13px; color:#6a6a8a; line-height:1.7; }
 
@@ -55,10 +55,14 @@
   .sw { position:fixed; left:calc(14px + var(--sl)); padding:7px 14px 7px 10px; font-family:inherit; font-size:15px; color:var(--ink); cursor:pointer; display:flex; align-items:center; gap:9px; z-index:9; }
   #asmrSwitch { top:calc(14px + var(--st)); }
   #fsSwitch { top:calc(58px + var(--st)); }
-  .sw i { width:38px; height:20px; border-radius:12px; background:#b9b3a0; border:1.5px solid #2a3a7a; position:relative; transition:.3s; flex:none; }
-  .sw i::after { content:''; position:absolute; top:1px; left:1px; width:15px; height:15px; border-radius:50%; background:#fff8e2; border:1.5px solid #2a3a7a; transition:.3s; }
+  #sound { position:fixed; left:calc(14px + var(--sl)); top:calc(104px + var(--st)); padding:10px 14px 12px; z-index:9; font-size:13px; letter-spacing:.04em; display:grid; grid-template-columns:auto 120px; gap:8px 12px; align-items:center; }
+  #sound input { -webkit-appearance:none; appearance:none; width:120px; height:1px; background:rgba(232,226,196,.5); outline:none; }
+  #sound input::-webkit-slider-thumb { -webkit-appearance:none; width:9px; height:15px; background:#e8e2c4; border:0; border-radius:0; cursor:pointer; }
+  #sound input::-moz-range-thumb { width:9px; height:15px; background:#e8e2c4; border:0; border-radius:0; cursor:pointer; }
+  .sw i { width:30px; height:12px; border-radius:0; background:transparent; border:1px solid rgba(232,226,196,.6); position:relative; transition:.3s; flex:none; }
+  .sw i::after { content:''; position:absolute; top:1px; left:1px; width:12px; height:8px; border-radius:0; background:rgba(232,226,196,.7); transition:.3s; }
   .sw.on i { background:var(--gold); }
-  .sw.on i::after { left:19px; }
+  .sw.on i::after { left:15px; background:#101616; }
   #sceneBar { position:fixed; left:50%; bottom:calc(16px + var(--sb)); transform:translateX(-50%); display:flex; align-items:stretch; max-width:92%; z-index:9; overflow:hidden; }
   #sceneBar button { font-family:inherit; font-size:16px; color:var(--ink); background:transparent; border:0; padding:10px 16px; cursor:pointer; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   #sceneBar button:active { background:rgba(232,184,58,.4); }
@@ -117,6 +121,7 @@
 
 <button id="asmrSwitch" class="panel sw chrome"><i></i>자동 감상</button>
 <button id="fsSwitch" class="panel sw chrome"><i></i>전체화면 · 가로</button>
+<div id="sound" class="panel chrome"><span>전체 소리</span><input id="vMaster" type="range" min="0" max="1.2" step="0.01" value="0.9"><span>음악</span><input id="vMusic" type="range" min="0" max="1.5" step="0.01" value="1"><span>현장음</span><input id="vAmb" type="range" min="0" max="1.5" step="0.01" value="1"></div>
 <div id="sceneBar" class="panel chrome"><button id="sbPrev" aria-label="이전 그림">◀</button><button id="sbName"></button><button id="sbNext" aria-label="다음 그림">▶</button></div>
 <div id="scenes" class="panel"></div>
 <div id="place"><div id="placeName"></div><div id="placeSub"></div></div>

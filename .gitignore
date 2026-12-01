@@ -1,3 +1,7 @@
 .DS_Store
 .claude/
 node_modules/
+_local/
+tools/.venv/
+tools/models/
+tools/ComfyUI/

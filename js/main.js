@@ -102,7 +102,7 @@ const SC = (i, name, sub, o) => ({
   tour: o.tour.map(t => ({ p: at(i, t[0], t[1]), look: L3(i, t[2], t[3], t[4]), h: t[5] ?? 1.6, fov: t[6] ?? 52, wait: 10 })),
 });
 const SCENES = [
-  SC(0, '밤을 지새우는 사람들', 'Nighthawks · 1942', { sky: NIGHTSKY, amb: 'diner', b: [-10.5, 20, 3.6, 15], oil: { sat: 0.9, gain: 0.98, lift: [0.006, 0.016, 0.014] }, tour: [[-5.2, 9.0, 1.4, 1.9, -3.6, 1.7, 44], [-4.8, 9.4, 1.6, 1.9, -3.6, 1.7, 44], [-5.7, 8.6, 1.2, 1.9, -3.6, 1.7, 44]] }),
+  SC(0, '밤을 지새우는 사람들', 'Nighthawks · 1942', { sky: NIGHTSKY, amb: 'diner', b: [-10.5, 20, 3.6, 15], baked: true, oil: { sat: 1.0, gain: 1.12, lift: [0.004, 0.008, 0.008] }, tour: [[-5.2, 9.0, 1.4, 1.9, -3.6, 1.7, 44], [-4.8, 9.4, 1.6, 1.9, -3.6, 1.7, 44], [-5.7, 8.6, 1.2, 1.9, -3.6, 1.7, 44]] }),
   SC(1, '오토맷', 'Automat · 1927', { sky: NIGHTSKY, amb: 'cafe', b: [-5.5, 5.5, -4.2, 4.5], oil: { sat: 0.86, gain: 0.98, lift: [0.016, 0.012, 0.006] }, tour: [[0.5, 1.3, 0.25, 1.1, -2.7, 1.45, 42], [0.3, 1.5, 0.25, 1.1, -2.7, 1.45, 42], [0.75, 1.15, 0.25, 1.1, -2.7, 1.45, 42]] }),
   SC(2, '밤의 창문', 'Night Windows · 1928', { sky: NIGHTSKY, amb: 'nightcity', b: [-14, 14, -1.3, 12], tour: [[2.4, 6.5, 0, 5.7, -3.6, 5.3, 46], [-3, 6.8, -0.5, 5.7, -3.6, 5.3, 46], [0.4, 5.6, 0.5, 5.8, -4, 5.1, 48]] }),
   SC(3, '뉴욕의 영화관', 'New York Movie · 1939', { sky: NIGHTSKY, amb: 'theatre', b: [-9.5, 4, -4.6, 4.6], tour: [[0.6, 3.8, 0.9, 2.2, -8], [1.8, 2.6, 3.8, 1.6, -2], [-3, 2.4, -5.5, 3.8, -14]] }),
@@ -181,6 +181,7 @@ function applyScene(i) {
   for (const id in W.groups) W.groups[id].visible = sc.show.includes(id);
   const fg = sc.fog || [45, 300]; scene.fog.near = fg[0]; scene.fog.far = fg[1];
   gradeFrom = gradeNow.slice(); const og = sc.oil; gradeTo = og ? [1, og.sat, og.gain, og.lift[0], og.lift[1], og.lift[2]] : [1, 0.96, 0.98, 0.010, 0.014, 0.016];
+  post.mat.uniforms.uInk.value = sc.baked ? 0 : 1; post.mat.uniforms.uSoft.value = sc.baked ? 0.3 : 1;   // 구운 장면은 먹선 없이, 번짐도 옅게
   const ls = W.setLights[i] || []; lampPool.forEach((l, k) => { const d = ls[k]; if (d) { l.position.set(d[0], d[1], d[2]); l.color.set(d[3]); l.intensity = d[4] * LAMP_K; l.distance = d[5] * 1.6; l.shadow.camera.far = d[5] * 1.6; } else l.intensity = 0; });   // 그림마다 다른 공기의 두께 (런던의 안개 등)
   if (asmr.on) tourStart();
 }
@@ -278,6 +279,13 @@ ui.start.addEventListener('click', () => { if (W) begin(); });
 $('#paintClose').addEventListener('click', closePainting);
 $('#paintSave').addEventListener('click', savePainting);
 ui.asmrSw.addEventListener('click', e => { e.stopPropagation(); if (state.started) setAsmr(!asmr.on); ui.asmrSw.blur(); });
+// 소리 조절: 전체 · 음악 · 현장음 (다음에 열 때도 기억한다)
+{ let saved = {}; try { saved = JSON.parse(localStorage.getItem('hopper-vol') || '{}'); } catch (e) { }
+  for (const [id, key] of [['vMaster', 'master'], ['vMusic', 'music'], ['vAmb', 'amb']]) { const el = $('#' + id); if (!el) continue;
+    if (saved[key] != null) { el.value = saved[key]; sound.setVol(key, +saved[key]); }
+    el.addEventListener('input', () => { sound.setVol(key, +el.value); saved[key] = +el.value; try { localStorage.setItem('hopper-vol', JSON.stringify(saved)); } catch (e) { } peek(); });
+    for (const ev of ['pointerdown', 'click', 'touchstart']) el.addEventListener(ev, e => e.stopPropagation()); }
+  $('#sound') && $('#sound').addEventListener('click', e => e.stopPropagation()); }
 
 // 조작부(스위치·그림 넘기기)는 평소에 숨겨져 있고, 화면을 누르면 몇 초 나타난다
 let peekT = null, lastInput = 0;

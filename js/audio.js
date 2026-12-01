@@ -29,19 +29,21 @@ const BARS = [
 const hz = m => 440 * Math.pow(2, (m - 69) / 12), BEAT = 1.08;
 
 export class Sound {
-  constructor() { this.ctx = null; this.muted = false; this.t = 0; this.evT = {}; this.amb = null; }
+  constructor() { this.ctx = null; this.muted = false; this.t = 0; this.evT = {}; this.amb = null; this.vol = { master: 0.9, music: 1, amb: 1 }; }
+  // 음량: master(전체) · music(음악) · amb(현장음), 각각 0~1.5
+  setVol(k, v) { this.vol[k] = v; if (!this.ctx) return; const t = this.ctx.currentTime; if (k === 'master') this.master.gain.setTargetAtTime(this.muted ? 0 : v, t, 0.08); if (k === 'amb') this.fx.gain.setTargetAtTime(v, t, 0.08); }
   start() {
     if (this.ctx) { this.ctx.resume(); return; }
     const C = window.AudioContext || window.webkitAudioContext; if (!C) return;
     const c = this.ctx = new C();
-    this.master = c.createGain(); this.master.gain.value = this.muted ? 0 : 0.9; this.master.connect(c.destination);
+    this.master = c.createGain(); this.master.gain.value = this.muted ? 0 : this.vol.master; this.master.connect(c.destination);
     const len = c.sampleRate * 3, buf = c.createBuffer(1, len, c.sampleRate), d = buf.getChannelData(0);
     for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
     this.noise = buf;
     const rv = c.createConvolver(), il = c.sampleRate * 2.8, ib = c.createBuffer(2, il, c.sampleRate);
     for (let ch = 0; ch < 2; ch++) { const x = ib.getChannelData(ch); for (let i = 0; i < il; i++) x[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / il, 3.0); }
     rv.buffer = ib; const wet = c.createGain(); wet.gain.value = 0.45; const rvHp = c.createBiquadFilter(); rvHp.type = 'highpass'; rvHp.frequency.value = 220; rv.connect(rvHp).connect(wet).connect(this.master); this.rev = rv;
-    this.fx = c.createGain(); this.fx.connect(this.master); const fxSend = c.createGain(); fxSend.gain.value = 0.3; this.fx.connect(fxSend).connect(rv);
+    this.fx = c.createGain(); this.fx.gain.value = this.vol.amb; this.fx.connect(this.master); const fxSend = c.createGain(); fxSend.gain.value = 0.3; this.fx.connect(fxSend).connect(rv);
     const loop = (type, freq, q) => { const s = c.createBufferSource(); s.buffer = buf; s.loop = true; const f = c.createBiquadFilter(); f.type = type; f.frequency.value = freq; f.Q.value = q; const g = c.createGain(); g.gain.value = 0; s.connect(f).connect(g).connect(this.fx); s.start(0, Math.random() * 2); return { g, f }; };
     this.L = { hum: loop('lowpass', 130, 0.7), wind: loop('lowpass', 380, 0.5), leaf: loop('highpass', 3400, 0.3), crowd: loop('bandpass', 480, 0.7), train: loop('bandpass', 420, 0.8) };
     // 형광등의 낮은 웅 소리
@@ -59,7 +61,7 @@ export class Sound {
     this.music.connect(this.master);
     this.nextBar = c.currentTime + 1.5; this.bar = 0; this.rest = 0;
   }
-  setMuted(m) { this.muted = m; if (this.master) this.master.gain.setTargetAtTime(m ? 0 : 0.9, this.ctx.currentTime, 0.1); }
+  setMuted(m) { this.muted = m; if (this.master) this.master.gain.setTargetAtTime(m ? 0 : this.vol.master, this.ctx.currentTime, 0.1); }
 
   // ---------- 악기 ----------
   _env(t, a, vol, dur, dest) { const g = this.ctx.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + a); g.gain.exponentialRampToValueAtTime(0.0004, t + dur); g.connect(dest); return g; }
@@ -149,7 +151,7 @@ export class Sound {
     for (const n in this.L) { this.cur[n] += ((P[n] || 0) - this.cur[n]) * k; this.L[n].g.gain.setTargetAtTime(Math.max(0, this.cur[n] * mod[n]), ct, 0.25); }
     this.L.wind.f.frequency.setTargetAtTime(300 + 170 * Math.sin(t * 0.17), ct, 0.5);
     for (const [n, every, fixed] of P.ev) if (t > this.evT[n]) { this.ev(n); this.evT[n] = fixed ? this.evT[n] + every : t + every * (0.6 + Math.random() * 0.9); }
-    this.music.gain.setTargetAtTime(0.7, ct, 0.6);
+    this.music.gain.setTargetAtTime(0.7 * this.vol.music, ct, 0.3);
     this._music();
   }
 }
