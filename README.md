@@ -41,7 +41,7 @@ python3 -m http.server 8767
 2. **장면 스크립트 작성** — `tools/blender/scenes/sNN_<이름>.py`. 비슷한 장면을 복사해 시작합니다.
    - `from hb import *` 로 공용 도구를 씁니다: `B()`(앱 좌표 상자), `block()`(창 달린 건물), `gable()`, `TREE()`, `text3d()`, `area()/point()/sun()` 조명, `world()` 하늘색.
    - 좌표는 앱 좌표(x, 높이, z)로 적고 +z가 보는 사람 쪽입니다(Blender의 y = -z).
-   - 인물: `human(이름, (x, -z), math.radians(방향), 자세, fm(옷재질, …), dict(gender, age…), seat=앉는높이 | floor=바닥높이)`. 자세는 `tools/blender/mpfb_fig.py`의 `POSES`(sit, cup, teacup, read, stand, think, arms, desk, bend, counter …), `look=`로 고개를 옆으로 돌립니다. 모자: `fedora()`, `cloche()`, `cloche_low()`(눈썹까지 눌러쓴 클로슈), `cap()`.
+   - 인물: `human(이름, (x, -z), math.radians(방향), 자세, fm(옷재질, …), dict(gender, age…), seat=앉는높이 | floor=바닥높이)`. 자세는 `tools/blender/mpfb_fig.py`의 `POSES`(sit, cup, teacup, lap, read, stand, think, arms, talk, downcast, desk, bend, counter …), `look=`로 고개를 옆으로 돌립니다. 모자: `fedora()`, `cloche()`, `cloche_low()`(눈썹까지 눌러쓴 클로슈), `cap()`.
    - 방향 0은 보는 사람(+z)을 향합니다. 원작과 방향이 맞는지 꼭 확인합니다.
    - 끝에 `finish_scene('<이름>', 카메라, 바라볼 점, 화각, close=(근접 카메라, 점, 화각))`.
 3. **확인 렌더** — `/Applications/Blender.app/Contents/MacOS/Blender -b -P tools/blender/scenes/sNN_<이름>.py -- preview` (원작 시점, 1~3분), `-- face` (인물 근접). 결과는 `_local/test/<이름>_preview.png`. 원작 그림과 나란히 보고 구도·인물·방향·소품을 고칩니다.
