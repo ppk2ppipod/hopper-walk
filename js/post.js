@@ -11,12 +11,13 @@ export function makePost(opt = {}) {
       tColor: { value: null }, tDepth: { value: null }, uRes: { value: new THREE.Vector2(1, 1) },
       uTime: { value: 0 }, uNear: { value: 0.1 }, uFar: { value: 900 }, uNight: { value: 0 }, uStroke: { value: 7 }, uKuwa: { value: 1.3 },
       uCanvas: { value: 1 }, uPr: { value: 1 }, tOld: { value: null }, uPaint: { value: 1 }, uPaintMode: { value: 0 }, uPaintSeed: { value: 0 }, uScan: { value: 0 },
+      uOil: { value: 0 }, uSat: { value: 0.92 }, uGain: { value: 1 }, uLift: { value: new THREE.Vector3(0.012, 0.016, 0.02) },
       uInvProj: { value: new THREE.Matrix4() }, uCamW: { value: new THREE.Matrix4() }, uCamPos: { value: new THREE.Vector3() },
     },
     vertexShader: `varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy,0.0,1.0); }`,
     fragmentShader: `
       uniform sampler2D tColor, tDepth; uniform vec2 uRes; uniform float uTime,uNear,uFar,uNight,uStroke,uKuwa;
-      uniform mat4 uInvProj, uCamW; uniform vec3 uCamPos; uniform float uCanvas, uPr, uScan;
+      uniform mat4 uInvProj, uCamW; uniform vec3 uCamPos; uniform float uCanvas, uPr, uScan, uOil, uSat, uGain; uniform vec3 uLift;
       float h2(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
       float vn2(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f); return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y); }
       varying vec2 vUv;
@@ -124,29 +125,31 @@ export function makePost(opt = {}) {
         vec3 col=S(uv);
         vec2 o=px*1.7*uPr;
         vec3 ca=S(uv+vec2(o.x,0.0)), cb=S(uv-vec2(o.x,0.0)), cc=S(uv+vec2(0.0,o.y)), cd=S(uv-vec2(0.0,o.y));
-        col=mix(col,(ca+cb+cc+cd)*0.25,0.5);                                   // 마르기 전에 옆 색과 섞인다
+        col=mix(col,(ca+cb+cc+cd)*0.25,mix(0.5,0.16,uOil));                                   // 마르기 전에 옆 색과 섞인다
         #ifndef LITE
         vec2 o2=px*4.5*uPr; vec3 wide=(S(uv+o2)+S(uv-o2)+S(uv+vec2(o2.x,-o2.y))+S(uv+vec2(-o2.x,o2.y)))*0.25;
-        col=mix(col,wide,0.25);
+        col=mix(col,wide,mix(0.25,0.04,uOil));
         #endif
         float edge=length(ca-cb)+length(cc-cd);
-        col*=1.0-smoothstep(0.05,0.45,edge)*0.20;                              // 색면의 가장자리에 고인 물감
+        col*=1.0-smoothstep(0.05,0.45,edge)*0.20*(1.0-uOil);                              // 색면의 가장자리에 고인 물감
         float wash=0.5, gran=0.5;
         if(dist<420.0){ wash=n3(wp*0.33)*0.55+n3(wp*1.05+7.0)*0.45; gran=n3(wp*8.0)*0.6+n3(wp*21.0+3.0)*0.4; }
         else { vec3 dir=normalize(wp-uCamPos); wash=n3(dir*5.0)*0.6+n3(dir*13.0+2.0)*0.4; gran=n3(dir*70.0); }
         float L=lum(col);
-        col*=1.0+(wash-0.5)*0.26;                                              // 물이 많았던 곳과 적었던 곳
-        col*=1.0-(gran-0.5)*0.14*(1.0-L);                                      // 가라앉은 안료 알갱이 (짙은 색에서 더 보인다)
+        col*=1.0+(wash-0.5)*mix(0.26,0.09,uOil);
+        // 유화: 넓은 붓으로 한 방향씩 눌러 바른 결 (세계에 고정, 아주 옅게)
+        if(dist<420.0){ float br=mix(an(wp*2.4,vec3(0.22,1.0,0.5)), an(wp*2.4+5.0,vec3(1.0,0.26,0.5)), smoothstep(0.35,0.65,n3(wp*0.19+3.0))); col*=1.0+(br-0.5)*0.12*uOil; }                                              // 물이 많았던 곳과 적었던 곳
+        col*=1.0-(gran-0.5)*0.14*(1.0-L)*(1.0-uOil*0.7);                                      // 가라앉은 안료 알갱이 (짙은 색에서 더 보인다)
         // 눈이 편한 색: 채도를 낮추고, 검정은 남빛 회색으로 띄우고, 흰빛은 종이 색으로 가라앉힌다
-        L=lum(col); col=mix(vec3(L),col,0.80);
-        col=col*0.84+vec3(0.034,0.040,0.054);
-        col=mix(col, vec3(0.84,0.80,0.70), smoothstep(0.62,1.0,L)*0.45);
+        L=lum(col); col=mix(vec3(L),col,mix(0.80,uSat,uOil));
+        col=mix(col*0.84+vec3(0.034,0.040,0.054), col*uGain+uLift, uOil);     // 유화 쪽은 작품마다 정한 값으로 (일괄 색 필터 없음)
+        col=mix(col, vec3(0.84,0.80,0.70), smoothstep(0.62,1.0,L)*0.45*(1.0-uOil));
         // 종이의 결
         vec2 fc=vUv*uRes/uPr; float k=clamp(uCanvas,0.0,1.5);
         float pg=vn2(fc*0.9)*0.5+vn2(fc*0.33+4.0)*0.3+vn2(fc*0.11+9.0)*0.2;
-        col*=1.0+(pg-0.5)*0.18*k;
+        col*=1.0+(pg-0.5)*mix(0.18,0.06,uOil)*k;
         col*=1.0-uScan*(0.16*(0.5+0.5*sin(fc.y*2.094))+0.03*sin(fc.y*0.05));
-        vec2 vv=vUv-0.5; col*=1.0-dot(vv,vv)*0.5;
+        vec2 vv=vUv-0.5; col*=1.0-dot(vv,vv)*mix(0.5,0.32,uOil);
         gl_FragColor=vec4(clamp(col,0.0,1.0),1.0);
       }`,
   });

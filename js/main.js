@@ -33,6 +33,7 @@ const rtOld = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType }); 
 const post = makePost({ lite: TV });
 post.mat.uniforms.tColor.value = rt.texture; post.mat.uniforms.tDepth.value = rt.depthTexture; post.mat.uniforms.tOld.value = rtOld.texture;
 let paintT = 1, lastPaintMode = -1, scanOn = false;
+let gradeFrom = [0, 0.92, 1, 0.012, 0.016, 0.02], gradeTo = gradeFrom.slice(), gradeNow = gradeFrom.slice();
 // 가로 고정이 안 되는 기기(아이폰 등): '전체화면·가로' 스위치가 켜져 있고 화면이 세로면, 화면 전체를 90도 돌려 가로로 그린다
 let fsWanted = false;
 // 실제로 보이는 화면 크기. 아이폰은 홈 화면 앱(전체화면)에서 innerHeight가 실제 화면보다 작게 나올 때가 있어
@@ -101,8 +102,8 @@ const SC = (i, name, sub, o) => ({
   tour: o.tour.map(t => ({ p: at(i, t[0], t[1]), look: L3(i, t[2], t[3], t[4]), h: t[5] ?? 1.6, fov: t[6] ?? 52, wait: 10 })),
 });
 const SCENES = [
-  SC(0, '밤을 지새우는 사람들', 'Nighthawks · 1942', { sky: NIGHTSKY, amb: 'diner', b: [-13, 16, 3.6, 15], tour: [[-7.6, 6.6, 1.2, 1.75, -3.8, 1.7, 44], [-3.5, 8.6, 2, 1.7, -4, 1.7, 44], [-10, 5, 0.4, 1.8, -3.6, 1.7, 46]] }),
-  SC(1, '오토맷', 'Automat · 1927', { sky: NIGHTSKY, amb: 'cafe', b: [-5.5, 5.5, -4.2, 4.5], tour: [[0.1, 1.5, 0.3, 1.05, -2.45, 1.4, 48], [-1.0, 1.7, 0.3, 1.1, -2.45, 1.4, 48], [1.9, 1.0, 0.1, 1.5, -4.6, 1.4, 52]] }),
+  SC(0, '밤을 지새우는 사람들', 'Nighthawks · 1942', { sky: NIGHTSKY, amb: 'diner', b: [-10.5, 20, 3.6, 15], oil: { sat: 0.9, gain: 0.98, lift: [0.006, 0.016, 0.014] }, tour: [[-6.0, 7.4, 2.6, 1.9, -3.4, 1.7, 42], [-5.5, 7.8, 2.8, 1.9, -3.4, 1.7, 42], [-6.6, 7.0, 2.4, 1.9, -3.4, 1.7, 42]] }),
+  SC(1, '오토맷', 'Automat · 1927', { sky: NIGHTSKY, amb: 'cafe', b: [-5.5, 5.5, -4.2, 4.5], oil: { sat: 0.86, gain: 0.98, lift: [0.016, 0.012, 0.006] }, tour: [[0.55, 2.0, 0.25, 1.12, -2.7, 1.45, 42], [0.3, 2.2, 0.25, 1.12, -2.7, 1.45, 42], [0.85, 1.8, 0.25, 1.12, -2.7, 1.45, 42]] }),
   SC(2, '밤의 창문', 'Night Windows · 1928', { sky: NIGHTSKY, amb: 'nightcity', b: [-14, 14, -1.3, 12], tour: [[2.4, 6.5, 0, 5.7, -3.6, 5.3, 46], [-3, 6.8, -0.5, 5.7, -3.6, 5.3, 46], [0.4, 5.6, 0.5, 5.8, -4, 5.1, 48]] }),
   SC(3, '뉴욕의 영화관', 'New York Movie · 1939', { sky: NIGHTSKY, amb: 'theatre', b: [-9.5, 4, -4.6, 4.6], tour: [[0.6, 3.8, 0.9, 2.2, -8], [1.8, 2.6, 3.8, 1.6, -2], [-3, 2.4, -5.5, 3.8, -14]] }),
   SC(4, '드러그 스토어', 'Drug Store · 1927', { sky: NIGHTSKY, amb: 'nightcity', b: [-14, 13, -1.3, 14], tour: [[4, 9, -2.5, 2, -2.5], [-5, 7, -1, 2, -2.5], [8.4, 5, 4, 2, -3.6]] }),
@@ -179,6 +180,7 @@ function applyScene(i) {
   // 이 그림의 바닥 붓자국만 켠다
   for (const id in W.groups) W.groups[id].visible = sc.show.includes(id);
   const fg = sc.fog || [45, 300]; scene.fog.near = fg[0]; scene.fog.far = fg[1];
+  gradeFrom = gradeNow.slice(); const og = sc.oil; gradeTo = og ? [1, og.sat, og.gain, og.lift[0], og.lift[1], og.lift[2]] : [0, 0.92, 1, 0.012, 0.016, 0.02];
   const ls = W.setLights[i] || []; lampPool.forEach((l, k) => { const d = ls[k]; if (d) { l.position.set(d[0], d[1], d[2]); l.color.set(d[3]); l.intensity = d[4] * LAMP_K; l.distance = d[5] * 1.6; l.shadow.camera.far = d[5] * 1.6; } else l.intensity = 0; });   // 그림마다 다른 공기의 두께 (런던의 안개 등)
   if (asmr.on) tourStart();
 }
@@ -482,7 +484,7 @@ function setAsmr(on) {
 }
 // 자동 감상의 카메라: 한 그림에 한 번의 느린 달리 숏.
 // 걷는 흔들림 없이 미끄러지듯 조금만 움직이고, 한 곳을 지긋이 보다가 아주 천천히 시선을 옮긴다.
-const SHOT_TRAVEL = 1.1;                       // 한 숏에서 움직이는 최대 거리(m)
+const SHOT_TRAVEL = 0.35;                      // 자동 감상의 카메라는 거의 고정: 숨 쉬는 정도로만 아주 천천히                       // 한 숏에서 움직이는 최대 거리(m)
 const SHOT_SEC = ASMR_SCENE_SEC + 2.6;         // 전환(붓질)이 끝날 때까지 계속 흐르도록 조금 길게
 const eye = new THREE.Vector3(), lookP = new THREE.Vector3(), camP = new THREE.Vector3();
 const lerp3 = (a, b, t, out) => out.set(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t);
@@ -511,7 +513,7 @@ function updateAsmr(dt) {
   const sup = W.support(p.x, p.z, p.y);
   if (asmr.fresh) p.y = sup; else p.y += (sup - p.y) * Math.min(1, dt * 3);
   // 시선: 한 곳을 보다가 다음 볼거리 쪽으로 아주 조금만, 그리고 숨 쉬는 정도의 미세한 흔들림
-  lerp3(asmr.lookA, asmr.lookB, 0.2 * s, lookP);
+  lerp3(asmr.lookA, asmr.lookB, 0.1 * s, lookP);
   eye.set(p.x, p.y + (asmr.eyeH ?? 1.6), p.z);
   if (asmr.fresh) camP.copy(eye); else camP.lerp(eye, 1 - Math.exp(-dt * 2.2));    // 장애물에 밀려도 화면은 매끄럽게
   const lx = lookP.x - camP.x, ly = lookP.y - camP.y, lz = lookP.z - camP.z;
@@ -640,8 +642,8 @@ function updateCamera(dt) {
   if (!state.started) {
     // 타이틀: 수련 연못 너머 일본식 다리를 바라보며 천천히 숨 쉬듯
     titleT += dt;
-    camera.position.set(S[0].x + 7 + Math.sin(titleT * 0.11) * 0.5, 1.7 + Math.sin(titleT * 0.17) * 0.05, S[0].z + 11 + Math.cos(titleT * 0.09) * 0.4);
-    camera.lookAt(S[0].x - 2, 1.9, S[0].z - 3.4);
+    camera.position.set(S[0].x - 6.0 + Math.sin(titleT * 0.11) * 0.15, 1.7, S[0].z + 7.4 + Math.cos(titleT * 0.09) * 0.12);
+    camera.lookAt(S[0].x + 2.6, 1.9, S[0].z - 3.4);
     return;
   }
   cam.dist += (cam.tdist - cam.dist) * Math.min(1, dt * 4);
@@ -682,6 +684,7 @@ function loop(tm) {
   sky.mat.uniforms.uTime.value = now;
   post.mat.uniforms.uTime.value = now;
   if (paintT < 1) { paintT = Math.min(1, paintT + dt / 3.2); post.mat.uniforms.uPaint.value = paintT; }
+  { const e = paintT * paintT * (3 - 2 * paintT), u = post.mat.uniforms; for (let q = 0; q < 6; q++) gradeNow[q] = gradeFrom[q] + (gradeTo[q] - gradeFrom[q]) * e; u.uOil.value = gradeNow[0]; u.uSat.value = gradeNow[1]; u.uGain.value = gradeNow[2]; u.uLift.value.set(gradeNow[3], gradeNow[4], gradeNow[5]); }
   post.mat.uniforms.uNear.value = camera.near; post.mat.uniforms.uFar.value = camera.far;
   camera.updateMatrixWorld();
   post.mat.uniforms.uInvProj.value.copy(camera.projectionMatrixInverse); post.mat.uniforms.uCamW.value.copy(camera.matrixWorld); post.mat.uniforms.uCamPos.value.copy(camera.position);

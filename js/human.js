@@ -8,7 +8,7 @@ import * as T from './textures.js';
 // ---------- 셀 셰이딩 재질 ----------
 let _cel, _brush;
 function celGradient() {
-  if (!_cel) { _cel = new THREE.DataTexture(new Uint8Array([172, 200, 226, 245, 255]), 5, 1, THREE.RedFormat); _cel.minFilter = _cel.magFilter = THREE.LinearFilter; _cel.needsUpdate = true; }
+  if (!_cel) { _cel = new THREE.DataTexture(new Uint8Array([62, 112, 172, 226, 255]), 5, 1, THREE.RedFormat); _cel.minFilter = _cel.magFilter = THREE.LinearFilter; _cel.needsUpdate = true; }
   return _cel;
 }
 const matCache = {};
@@ -20,7 +20,7 @@ function bodyMaterial() {
   if (!matCache.body) {
     _brush = T.detailTex();
     // 색은 꼭짓점마다(옷·피부 구역), 그 위에 옅은 붓결. 붓결 텍스처가 회색이라 밝기를 보정한다
-    matCache.body = new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: celGradient(), map: _brush, color: new THREE.Color(1.58, 1.58, 1.58) });
+    matCache.body = new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: celGradient(), map: _brush, color: new THREE.Color(1.05, 1.05, 1.05) });
   }
   return matCache.body;
 }
@@ -203,6 +203,10 @@ export function makeHuman(look) {
     const m = flat(L.hatColor || '#22222c');
     mesh(G('bowl', () => new THREE.SphereGeometry(0.112, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2)), m, 0, 0.1, 0, hat);
     mesh(G('bbrim', () => brimGeo(0.165)), m, 0, 0.1, 0, hat);
+  } else if (L.hat === 'cloche') {   // 1920년대의 종 모양 모자: 이마까지 눌러쓴다
+    const m = flat(L.hatColor || '#c8a23c');
+    mesh(G('cloche', () => new THREE.SphereGeometry(0.128, 18, 12, 0, Math.PI * 2, 0, Math.PI * 0.56)), m, 0, 0.045, 0.004, hat).scale.set(1.0, 1.0, 1.06);
+    mesh(G('clocheb', () => new THREE.CylinderGeometry(0.14, 0.147, 0.03, 18, 1, true)), m, 0, 0.025, 0.004, hat);
   } else if (L.hat === 'fedora') {
     const m = flat(L.hatColor || '#3a3630');
     mesh(G('fedc', () => new THREE.CylinderGeometry(0.098, 0.114, 0.105, 16)), m, 0, 0.152, 0, hat);
@@ -288,7 +292,7 @@ export function makeHuman(look) {
       case 'sit':
         g.py = (s.seatH ?? 0.5) + 0.09; g.tl = -1.47; g.tr = -1.43; g.kl = 1.45; g.kr = 1.52; g.fl = 0.02; g.fr = -0.05; g.tlz = 0.07; g.trz = -0.07;
         g.al = -0.42; g.ar = -0.38; g.el = -0.75; g.er = -0.8; g.alz = 0.05; g.arz = -0.05;
-        g.ptilt = -0.08; g.sx = 0.16 + Math.sin(t * 1.5) * 0.012; g.hx = -0.1 + Math.sin(t * 0.37) * 0.06; g.hy += Math.sin(t * 0.23) * 0.4; break;
+        g.ptilt = -0.08; g.sx = 0.16 + Math.sin(t * 1.5) * 0.012; g.hx = -0.1 + Math.sin(t * 0.37) * 0.03; g.hy += Math.sin(t * 0.11) * 0.08; break;
       case 'ground':
         g.py = 0.2; g.tl = -1.45; g.tr = -1.3; g.kl = 0.15; g.kr = 0.6; g.fl = 0.3; g.fr = 0.1; g.al = 0.5; g.ar = 0.45; g.alz = 0.3; g.arz = -0.3; g.el = -0.45; g.er = -0.45;
         g.ptilt = -0.25; g.sx = -0.2; g.hx = -0.3; break;
@@ -324,11 +328,10 @@ export function makeHuman(look) {
     if (s.mode === 'sit' || s.mode === 'idle' || s.mode === 'talk' || !s.mode) {
       const a0 = st.phase;
       g.sx += Math.sin(t * 1.1 + a0) * 0.014;
-      g.sz += Math.sin(t * 0.17 + a0) * 0.03; g.proll += Math.sin(t * 0.13 + a0 * 2) * (s.mode === 'sit' ? 0.006 : 0.016);
-      g.hx += Math.sin(t * 0.21 + a0) * 0.05; g.hz += Math.sin(t * 0.16 + a0 * 3) * 0.04;
-      const c1 = (t + a0 * 7) % 23; if (c1 < 5) { const k = Math.sin(c1 / 5 * Math.PI); g.ar += -0.5 * k; g.er += -1.05 * k; g.hx += -0.08 * k; }
-      const c2 = (t * 0.9 + a0 * 11) % 31; if (c2 < 6) { const k = Math.sin(c2 / 6 * Math.PI); g.hy += st.lean * 0.4 * k; g.sy += st.lean * 0.08 * k; }
-      const c3 = (t * 0.8 + a0 * 5) % 41; if (c3 < 4) { const k = Math.sin(c3 / 4 * Math.PI); g.al += -0.3 * k; g.el += -0.5 * k; }
+      g.sz += Math.sin(t * 0.17 + a0) * 0.012; g.proll += Math.sin(t * 0.13 + a0 * 2) * (s.mode === 'sit' ? 0.006 : 0.016);
+      g.hx += Math.sin(t * 0.21 + a0) * 0.025; g.hz += Math.sin(t * 0.16 + a0 * 3) * 0.02;
+      if (s.pose) for (const pk in s.pose) g[pk] = (g[pk] || 0) + s.pose[pk];   // 그림 속 그 사람의 자세
+      const c2 = (t * 0.5 + a0 * 11) % 53; if (c2 < 8) { const k = Math.sin(c2 / 8 * Math.PI); g.hy += st.lean * 0.14 * k; }   // 아주 가끔, 천천히 고개만
     }
     if (L.parasol && s.mode !== 'work' && s.mode !== 'ground' && s.mode !== 'kneel') { g.ar = -1.7; g.arz = -0.24; g.er = -0.85; }   // 양산을 든 팔
     if (st.land > 0 && !air) { const l = st.land * st.land; g.kl += 0.6 * l; g.kr += 0.6 * l; g.tl -= 0.3 * l; g.tr -= 0.3 * l; g.sx += 0.18 * l; g.ptilt += 0.12 * l; }
