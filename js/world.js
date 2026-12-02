@@ -377,10 +377,12 @@ export function buildWorld(scene, opt = {}) {
   });
 
   // ============ 10. 맨해튼 브리지 루프 ============
+  // 원작: 화면을 길게 가로지르는 그늘진 옹벽, 그 위에 선 검은 강철 문틀(고가 선로 기둥)과 낮은 공동주택들, 비상계단의 황갈색 건물,
+  // 오른쪽 앞의 장식 가로등, 왼쪽 끝에서 홀로 걸어가는 남자, 밝은 앞마당.
   set(10, k => {
-    ground(k, mat('#7a7c74'), 220);
-    k.col(-120, 120, -4, 4.4, 0.14); k.col(-120, 120, -7, -4, 3.6);
-    baked(k, 'assets/bridgeloop.glb?v=1', { figs: [['walker', 90, 'walk']], walkers: [['walker', [[-13, 2.2], [3, 2.2]], 0.55, 5]], walkShadow: { sun: [-0.8, -0.54, 5.2], color: 0x3a3c38, opacity: 0.5 }, flicker: 0 });
+    ground(k, mat('#b8b4a2'), 220);
+    k.col(-120, 120, -7.2, -3.8, 3.9); k.col(8.4, 8.8, 4.0, 4.4, 7);
+    baked(k, 'assets/bridgeloop.glb?v=2', { figs: [['walker', -90, 'walk']], walkers: [['walker', [[-9, 2.6], [-20, 2.6]], 0.55, 5]], walkShadow: { sun: [-0.35, 0.55, 2.2], color: 0x6a6658, opacity: 0.5 }, flicker: 0 });
   });
 
   // ============ 11. 밤의 거리 (도시) ============
