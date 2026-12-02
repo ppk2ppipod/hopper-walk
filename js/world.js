@@ -364,7 +364,7 @@ export function buildWorld(scene, opt = {}) {
   set(8, k => {
     ground(k, mat('#1f2e22'), 400);
     k.col(-200, 200, -1.4, 1.6, 0.5); k.col(-11.5, -7.5, -6.5, -3.5, 6.2);
-    baked(k, 'assets/railroad.glb?v=1', { flicker: 0 });
+    baked(k, 'assets/railroad.glb?v=2', { flicker: 0 });
   });
 
   // ============ 9. 주유소 ============

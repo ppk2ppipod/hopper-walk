@@ -18,7 +18,7 @@ export function makeSky() {
       float h2(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
       float vn(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f); return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y); }
       vec3 ramp(float t, vec3 a, vec3 b, vec3 c, vec3 d, vec3 e, vec3 f){
-        t=clamp(t,0.0,1.0)*5.0; float i=floor(t), u=smoothstep(0.15,0.85,fract(t));
+        t=clamp(t,0.0,0.999)*5.0; float i=floor(t), u=smoothstep(0.15,0.85,fract(t));
         if(i<1.0) return mix(a,b,u); if(i<2.0) return mix(b,c,u); if(i<3.0) return mix(c,d,u); if(i<4.0) return mix(d,e,u); return mix(e,f,u);
       }
       void main(){
@@ -31,10 +31,10 @@ export function makeSky() {
         vec3 night=mix(vec3(0.045,0.075,0.085), vec3(0.012,0.022,0.032), pow(el,0.5));
         vec3 col=mix(mix(day,dusk,uDusk),night,uNight*(1.0-uBand*0.6));
         // 층층이 쌓인 노을 띠: 해가 진 쪽에서 가장 붉고, 가장자리가 살짝 울퉁불퉁하다
-        float side=0.5+0.5*dot(normalize(d.xz+vec2(1e-4)), normalize(uSun.xz+vec2(1e-4)));
+        float side=mix(0.5, 0.5+0.5*dot(normalize(d.xz+vec2(1e-4)), normalize(uSun.xz+vec2(1e-4))), smoothstep(0.05,0.6,length(d.xz)));   // 꼭대기에서는 방향을 따지지 않는다
         float w=vn(vec2(atan(d.x,d.z)*5.0, 3.0))*0.03+vn(vec2(atan(d.x,d.z)*14.0, 9.0))*0.012;
-        vec3 band=ramp((el+w)/0.62, vec3(0.80,0.20,0.10), vec3(0.93,0.45,0.13), vec3(0.95,0.76,0.30), vec3(0.62,0.74,0.48), vec3(0.20,0.42,0.48), vec3(0.05,0.12,0.22));
-        vec3 away=mix(vec3(0.30,0.34,0.40), vec3(0.05,0.10,0.18), smoothstep(0.0,0.5,el));
+        vec3 band=ramp(min((el+w)/0.62, 1.0), vec3(0.80,0.20,0.10), vec3(0.93,0.45,0.13), vec3(0.95,0.76,0.30), vec3(0.62,0.74,0.48), vec3(0.36,0.58,0.62), vec3(0.20,0.40,0.66));
+        vec3 away=mix(vec3(0.30,0.34,0.40), vec3(0.16,0.30,0.52), smoothstep(0.0,0.5,el));
         col=mix(col, mix(away,band,smoothstep(0.05,0.7,side)), uBand);
         col=mix(uHorizon, col, smoothstep(-0.03,0.02,d.y));
         gl_FragColor=vec4(pow(col,vec3(2.2)),1.0);
