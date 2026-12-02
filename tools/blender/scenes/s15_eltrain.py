@@ -4,7 +4,7 @@ import sys, os; sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(
 from hb import *
 
 C = dict(floor='#5a3a22', ceil='#e6dfb4', wl='#b9b07c', wd='#7a6a3a', pane='#0b1014', top='#4a6a52', seat='#c9a650', back='#b8943f', pole='#8a8a80', strap='#3a2c20', door='#3a2c20',
-         suit='#26282e', hat='#2c2e32', dress='#3a3a46', hatW='#4a3a40', hairW='#3a2a20')
+         suit='#26282e', hat='#2c2e32', dress='#3a3a46', hatW='#4a3a40', hairW='#2a1e18', blouse='#ece8dc', skirt='#2a2a30', straw='#d8c890')
 M = M_(C, dict(floor='wood', wl='plaster', ceil='plaster', seat='wood', back='wood', wd='wood', door='wood'))
 GLOW = mat('glow', '#fff0c0', vary=0.0, emit=5.0)
 B('ground', -40, 40, -0.4, -0.1, -40, 40, M['pane'], 'far')
@@ -22,13 +22,22 @@ for s in (-1, 1):
     a3, b3 = sorted((s * 0.95, s * 1.5)); B(f'base{s}', a3, b3, 0, 0.38, -9.6, 3.2, M['wd'], 'props')
 B('endB', -1.5, 1.5, 0, 2.5, -10.1, -10, M['wl'], 'interior'); B('doorB', -0.4, 0.4, 0, 2.05, -10, -9.95, M['door'], 'interior'); B('doorW', -0.28, 0.28, 1.1, 1.9, -9.95, -9.93, M['pane'], 'interior')
 B('endF', -1.5, 1.5, 0, 2.5, 4, 4.1, M['wl'], 'interior')
+# 둥근 천장(양쪽으로 기운 면)과 매달린 손잡이 끈
+for s_ in (-1, 1): Q(f'arch{s_}', [(s_ * 1.5, 2.5, -10), (s_ * 1.5, 2.5, 4), (s_ * 0.7, 2.85, 4), (s_ * 0.7, 2.85, -10)], M['ceil'], 'interior', 0.03)
+B('ceilTop', -0.7, 0.7, 2.85, 2.9, -10, 4, M['ceil'], 'interior')
+z = -9.0
+while z < 3.5:
+    for xs in (-0.55, 0.55): B(f'strap{xs}{z:.1f}', xs - 0.012, xs + 0.012, 2.25, 2.68, z - 0.012, z + 0.012, M['strap'], 'props'); cyl(f'ring{xs}{z:.1f}', xs, -z, 2.2, 2.25, 0.045, M['strap'], 'props', seg=12)
+    z += 1.0
 z = -8.5
 while z < 3.5:
     BL(f'lamp{z:.1f}', 0, 2.44, z, 0.1, GLOW, 'interior'); point(f'pl{z:.1f}', 0, -z, 2.3, 30, (1.0, 0.92, 0.7), r=0.12); z += 2.4
 
 # 왼쪽 의자의 두 사람: 남자는 여인 쪽으로 몸을 돌려 말을 걸고, 여인은 고개를 숙여 듣는다
-man = human('man', (-1.14, 4.75), math.radians(90 + 28), 'lap', fm(M['suit']), dict(age=0.45), seat=0.47, cloth_push=0.02, collar=True, look=20); fedora('man', man, M['hat']); collar('man', man)
-w = human('woman', (-1.14, 5.75), math.radians(90 - 12), 'lap', fm(M['dress'], SKINW, M['hairW'], FACE['lipW']), dict(gender=0.0, age=0.4, weight=0.45), seat=0.47, cloth_push=0.016, skirt=True, look=-14); cloche('woman', w, M['hatW'])
+man = human('man', (-1.14, 4.75), math.radians(90 + 30), 'lap', fm(M['suit']), dict(age=0.4), seat=0.47, cloth_push=0.02, collar=True, look=22); collar('man', man)
+hp = [cyl('boat_c', 0, 0, 0, 0.08, 0.1, M['straw'], 'fig', seg=20), cyl('boat_b', 0, 0, -0.01, 0.0, 0.17, M['straw'], 'fig', seg=20)]
+c = man['neck'] + man['front'] * 0.42; mpfb_fig.place(hp, Vector((c.x, c.y, 0.62)), Vector((0, 0, 1))); mpfb_fig.attach(man, hp, 'spine01')     # 무릎 위의 밀짚모자
+w = human('woman', (-1.14, 5.6), math.radians(90 - 14), 'lap', fm(M['blouse'], SKINW, M['hairW'], FACE['lipW'], legs=M['skirt']), dict(gender=0.0, age=0.3, weight=0.45), seat=0.47, cloth_push=0.016, look=-16, hair_push=0.02); long_hair('woman', w, M['hairW'])
 
 world((0.01, 0.012, 0.015))
 finish_scene('eltrain', (0.9, 1.0, 1.55), (-1.1, 5.3, 1.05), 50, close=((0.4, 3.6, 1.3), (-1.1, 5.3, 1.1), 40))

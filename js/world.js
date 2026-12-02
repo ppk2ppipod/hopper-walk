@@ -432,7 +432,7 @@ export function buildWorld(scene, opt = {}) {
     // 창밖으로 스쳐 가는 도시의 불빛
     const dots = []; for (let i = 0; i < 26; i++) { const s = i % 2 ? 1 : -1, m = k.mesh(new THREE.BoxGeometry(0.02, 0.1 + r() * 0.25, 0.14 + r() * 0.4), glow(i % 3 ? '#f2d890' : '#d8e0e8'), s * 1.66, 1.3 + r() * 0.7, 0); m.castShadow = false; dots.push({ m, o: r(), v: 0.5 + r() * 0.6 }); }
     k.anim((dt, t) => { for (const d of dots) d.m.position.z = k.o.z - 10 + ((t * d.v * 3 + d.o * 14) % 14); });
-    baked(k, 'assets/eltrain.glb?v=1', { figs: [['man', 118, 'read'], ['woman', 78, 'cup']], flicker: 0.01 });
+    baked(k, 'assets/eltrain.glb?v=2', { figs: [['man', 120, 'read'], ['woman', 76, 'cup']], flicker: 0.01 });
   });
 
   // ============ 16. 조용한 거리 (일요일 이른 아침) ============
