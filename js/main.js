@@ -10,6 +10,10 @@ const $ = s => document.querySelector(s);
 // TV 모드: 주소에 ?tv 를 붙이거나 스마트TV 브라우저로 접속하면 켜진다 (?tv=0 으로 끄기)
 const _q = new URLSearchParams(location.search);
 const TV = _q.has('tv') ? _q.get('tv') !== '0' : /Web0S|webOS|SMART-TV|SmartTV|Tizen|NetCast|BRAVIA|AFT[A-Z]/i.test(navigator.userAgent);
+// 녹화 모드 (?rec): 유튜브용 긴 영상을 만들 때 쓴다. 그림마다 REC_SEC초, 그 안에서 REC_SHOT초마다 다른 숏으로 천천히 넘어간다.
+//   ?rec          → 화면을 프레임 단위로 진행한다 (window.__rec.frame(dt) 한 번에 한 장). 소리는 내지 않는다.
+//   ?rec&audio    → 실시간으로 돌며 소리만 녹음한다 (window.__rec.audio: 녹음이 끝나면 Blob).
+const REC = _q.has('rec'), REC_AUDIO = REC && _q.has('audio'), REC_SEC = +(_q.get('sec') || 90), REC_SHOT = +(_q.get('shot') || 30);
 const ui = {
   start: $('#start'), startMsg: $('#startMsg'), place: $('#place'), placeName: $('#placeName'), placeSub: $('#placeSub'),
   prompt: $('#prompt'), dialog: $('#dialog'), dName: $('#dName'), dText: $('#dText'), help: $('#help'),
@@ -19,7 +23,7 @@ const ui = {
 
 // ---------- 렌더러 ----------
 const canvas = $('#c');
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', preserveDrawingBuffer: REC });
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;   // 수채화: 그림자 가장자리가 물에 번진 듯 부드럽다
 const QUALITY = [{ name: '낮음', pr: 0.8, shadow: false }, { name: '보통', pr: 1.25, shadow: true }, { name: '높음', pr: 2, shadow: true }];
 let qi = 1;
@@ -128,7 +132,7 @@ const SCENES = [
 const sound = new Sound();
 let W, npcs, player;
 const state = { started: false, hour: 21.5, night: 0, day: 1, dusk: 0, dialog: null, painting: false, help: false, sunflowers: 0, sitting: null, capture: null, si: 0, fading: false, edgeT: -99 };
-const ASMR_SCENE_SEC = 15;
+const ASMR_SCENE_SEC = REC ? REC_SHOT : 15;
 const asmr = { sceneT: 0, on: false, i: 0, phase: 'gaze', wait: 0, yaw: 0, pitch: 0, walked: 0, stuck: 0, t: 0, wake: null };
 
 async function init() {
@@ -151,7 +155,8 @@ async function init() {
   resize();
   ui.startMsg.textContent = TV ? '곧 시작합니다 · 리모컨 확인(OK) 버튼을 누르면 소리가 켜집니다' : '곧 시작합니다 · 화면을 누르면 바로 들어갑니다';
   ui.start.classList.add('ready');
-  requestAnimationFrame(loop);
+  if (!REC || REC_AUDIO) requestAnimationFrame(loop);
+  if (REC) { setClean(true); begin(); window.__rec = { frame: dt => tick(dt), scene: () => state.si, audio: null }; if (REC_AUDIO) recAudio(); }
   // TV: 리모컨만으로 볼 수 있게 알아서 시작 → ASMR 자동 감상 + 표시 숨김
   // 타이틀이 잠시 보인 뒤 알아서 시작 (누르면 바로 시작)
   setTimeout(() => { if (!state.started) begin(); }, TV ? 3500 : 4500);
@@ -518,7 +523,11 @@ function tourStart(fromHere) {
 function updateAsmr(dt) {
   const p = player.pos;
   asmr.t += dt; asmr.sceneT += dt; asmr.shotT += dt;
-  if (asmr.sceneT >= ASMR_SCENE_SEC) { asmr.sceneT = -99; goScene(state.si + 1); return; }   // 다음 그림으로 (새 숏은 tourStart에서)
+  if (REC) {                                   // 녹화: 그림 하나를 REC_SEC초 동안, 그 안에서 숏을 바꿔 가며
+    asmr.recT = (asmr.recT || 0) + dt;
+    if (asmr.recT >= REC_SEC && !trans) { asmr.recT -= REC_SEC; asmr.sceneT = -99; goScene(state.si + 1); return; }
+    if (asmr.sceneT >= ASMR_SCENE_SEC && asmr.recT < REC_SEC - ASMR_SCENE_SEC * 0.5) { asmr.sceneT = -99; goScene(state.si); return; }
+  } else if (asmr.sceneT >= ASMR_SCENE_SEC) { asmr.sceneT = -99; goScene(state.si + 1); return; }   // 다음 그림으로 (새 숏은 tourStart에서)
   // 진행: 처음과 끝이 부드러운 가감속. 완전히 멈추지 않고 늘 조금은 흐른다
   const u = Math.min(1, asmr.shotT / SHOT_SEC), e = u * u * (3 - 2 * u), s = u * 0.45 + e * 0.55;
   p.x = asmr.from[0] + (asmr.to[0] - asmr.from[0]) * s; p.z = asmr.from[1] + (asmr.to[1] - asmr.from[1]) * s;
@@ -679,7 +688,21 @@ function updateCamera(dt) {
 let last = performance.now();
 function loop(tm) {
   requestAnimationFrame(loop);
-  const dt = Math.min(TV ? 0.12 : 0.05, (tm - last) / 1000); last = tm; now += dt;   // TV는 프레임이 낮아도 시간이 느려지지 않게
+  tick(Math.min(TV ? 0.12 : 0.05, (tm - last) / 1000)); last = tm;   // TV는 프레임이 낮아도 시간이 느려지지 않게
+}
+// 녹음: 소리 전체를 MediaRecorder로 받아 둔다 (녹화 모드 ?rec&audio)
+function recAudio() {
+  const go = () => {
+    if (!sound.ctx || !sound.master) return setTimeout(go, 200);
+    const dst = sound.ctx.createMediaStreamDestination(); sound.master.connect(dst);
+    const mr = new MediaRecorder(dst.stream, { mimeType: 'audio/webm;codecs=opus', audioBitsPerSecond: 192000 }), parts = [];
+    mr.ondataavailable = e => parts.push(e.data); mr.onstop = () => { window.__rec.audio = new Blob(parts, { type: 'audio/webm' }); };
+    mr.start(1000); window.__rec.stop = () => mr.stop(); window.__rec.t0 = performance.now();
+  };
+  go();
+}
+function tick(dt) {
+  now += dt;
   U.time.value = now;
   updateTime(dt);
   const active = state.started && !state.painting && !state.fading;
@@ -712,6 +735,7 @@ function loop(tm) {
     
     open: player.pos.y < 70 && !isStreet(player.pos.x, player.pos.z),
   });
+  if (REC_AUDIO) return;                       // 소리만 녹음할 때는 그리지 않는다
   renderer.setRenderTarget(rt); renderer.render(scene, camera);
   renderer.setRenderTarget(null); renderer.render(post.scene, post.cam);
   if (state.capture) { state.capture = null; finishCapture(); }
