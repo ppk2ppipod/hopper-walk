@@ -1,13 +1,13 @@
 <!doctype html>
-<html lang="ko">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<title>호퍼의 밤</title>
-<meta name="apple-mobile-web-app-title" content="호퍼의 밤">
+<title>Hopper Nights</title>
+<meta name="apple-mobile-web-app-title" content="Hopper Nights">
 <meta name="author" content="mnobst">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Nanum+Pen+Script&family=Caveat:wght@600&display=swap" rel="stylesheet">
@@ -119,10 +119,10 @@
 <body>
 <canvas id="c"></canvas>
 
-<button id="asmrSwitch" class="panel sw chrome"><i></i>자동 감상</button>
-<button id="fsSwitch" class="panel sw chrome"><i></i>전체화면 · 가로</button>
-<div id="sound" class="panel chrome"><span>전체 소리</span><input id="vMaster" type="range" min="0" max="1.2" step="0.01" value="0.9"><span>음악</span><input id="vMusic" type="range" min="0" max="1.5" step="0.01" value="1"><span>현장음</span><input id="vAmb" type="range" min="0" max="1.5" step="0.01" value="1"></div>
-<div id="sceneBar" class="panel chrome"><button id="sbPrev" aria-label="이전 그림">◀</button><button id="sbName"></button><button id="sbNext" aria-label="다음 그림">▶</button></div>
+<button id="asmrSwitch" class="panel sw chrome"><i></i>Auto tour</button>
+<button id="fsSwitch" class="panel sw chrome"><i></i>Fullscreen · landscape</button>
+<div id="sound" class="panel chrome"><span>Volume</span><input id="vMaster" type="range" min="0" max="1.2" step="0.01" value="0.9"><span>Music</span><input id="vMusic" type="range" min="0" max="1.5" step="0.01" value="1"><span>Ambience</span><input id="vAmb" type="range" min="0" max="1.5" step="0.01" value="1"></div>
+<div id="sceneBar" class="panel chrome"><button id="sbPrev" aria-label="Previous painting">◀</button><button id="sbName"></button><button id="sbNext" aria-label="Next painting">▶</button></div>
 <div id="scenes" class="panel"></div>
 <div id="place"><div id="placeName"></div><div id="placeSub"></div></div>
 <div id="bag" class="panel"></div>
@@ -131,27 +131,27 @@
 <div id="dialog" class="panel"><div id="dName"></div><div id="dText"></div></div>
 
 <div id="help"><div class="card panel">
-  <h2>조작법</h2>
-  가만히 두면 그림 속을 알아서 거닙니다. 아래 키를 누르면 직접 걸을 수 있고, 한동안 가만히 있으면 다시 자동 감상으로 돌아갑니다.<br>
-  <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 걷기 &nbsp; <kbd>←</kbd><kbd>→</kbd><kbd>↑</kbd><kbd>↓</kbd> 시점 (마우스 드래그와 같음, 휠로 거리)<br>
-  <kbd>Shift</kbd> 달리기 &nbsp; <kbd>Space</kbd> 점프 &nbsp; <kbd>Enter</kbd> 말 걸기 · 앉기 · 살펴보기<br>
-  <kbd>,</kbd> <kbd>.</kbd> 이전 · 다음 그림 &nbsp; <kbd>1</kbd>~<kbd>0</kbd> 바로 가기 &nbsp; <kbd>R</kbd> 자동 감상 켜기/끄기<br>
-  <kbd>T</kbd> 시간 바꾸기 &nbsp; <kbd>P</kbd> 그림으로 남기기 &nbsp; <kbd>C</kbd> 카메라 거리 &nbsp; <kbd>F</kbd> 전체화면<br>
-  <kbd>B</kbd> 캔버스 · 그런지 강도 &nbsp; <kbd>N</kbd> 스캔라인 &nbsp; <kbd>M</kbd> 소리 &nbsp; <kbd>G</kbd> 그래픽 품질 &nbsp; <kbd>V</kbd> 모든 표시 숨기기<br>
-  화면을 누르면 스위치와 그림 넘기기 버튼이 잠깐 나타납니다.<br>
-  <span style="font-size:13px;color:#6a6a8a">H 또는 Esc로 닫기</span>
+  <h2>Controls</h2>
+  Left alone, it wanders through the paintings by itself. Press the keys below to walk on your own; after a while without input it goes back to the auto tour.<br>
+  <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> walk &nbsp; <kbd>←</kbd><kbd>→</kbd><kbd>↑</kbd><kbd>↓</kbd> look (same as dragging the mouse, wheel for distance)<br>
+  <kbd>Shift</kbd> run &nbsp; <kbd>Space</kbd> jump &nbsp; <kbd>Enter</kbd> talk · sit · look closer<br>
+  <kbd>,</kbd> <kbd>.</kbd> previous · next painting &nbsp; <kbd>1</kbd>–<kbd>0</kbd> jump to &nbsp; <kbd>R</kbd> auto tour on/off<br>
+  <kbd>T</kbd> change the time &nbsp; <kbd>P</kbd> save as a picture &nbsp; <kbd>C</kbd> camera distance &nbsp; <kbd>F</kbd> fullscreen<br>
+  <kbd>B</kbd> canvas texture &nbsp; <kbd>N</kbd> scanlines &nbsp; <kbd>M</kbd> sound &nbsp; <kbd>G</kbd> graphics quality &nbsp; <kbd>V</kbd> hide all overlays<br>
+  Tap the screen to briefly show the switches and painting buttons.<br>
+  <span style="font-size:13px;color:#6a6a8a">H or Esc to close</span>
 </div></div>
 <div id="painting"><div>
-  <div class="frame"><img id="paintImg" alt="그림"></div>
-  <div class="cap"><div id="paintTitle"></div><div class="sig">— Vincent</div>
-    <button id="paintSave">저장하기 (S)</button><button id="paintClose">닫기 (Enter)</button></div>
+  <div class="frame"><img id="paintImg" alt="Painting"></div>
+  <div class="cap"><div id="paintTitle"></div><div class="sig">— after Edward Hopper</div>
+    <button id="paintSave">Save (S)</button><button id="paintClose">Close (Enter)</button></div>
 </div></div>
 
 <div id="start"><div class="card panel">
-  <h1>불이 켜진 <em>창</em></h1>
-  <div class="sub">— 에드워드 호퍼의 그림 스무 점 속을 걷다 —</div>
+  <h1>Lit <em>Windows</em></h1>
+  <div class="sub">— a walk into twenty paintings by Edward Hopper —</div>
   <div><span id="madeby">made by mnobst</span></div>
-  <div id="startMsg">불을 켜는 중…</div>
+  <div id="startMsg">Turning on the lights…</div>
 </div></div>
 
 <script>

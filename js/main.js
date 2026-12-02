@@ -25,7 +25,7 @@ const ui = {
 const canvas = $('#c');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', preserveDrawingBuffer: REC });
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;   // 수채화: 그림자 가장자리가 물에 번진 듯 부드럽다
-const QUALITY = [{ name: '낮음', pr: 0.8, shadow: false }, { name: '보통', pr: 1.25, shadow: true }, { name: '높음', pr: 2, shadow: true }];
+const QUALITY = [{ name: 'Low', pr: 0.8, shadow: false }, { name: 'Medium', pr: 1.25, shadow: true }, { name: 'High', pr: 2, shadow: true }];
 let qi = 1;
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(55, 1, 0.1, 900);
@@ -74,7 +74,7 @@ function resize() {
   camera.aspect = vw / vh; camera.updateProjectionMatrix();
 }
 // 캔버스 재질 강도 (B 키)
-const CANVAS = [['끔', 0], ['약하게', 0.5], ['보통', 1], ['진하게', 1.5]];
+const CANVAS = [['Off', 0], ['Light', 0.5], ['Medium', 1], ['Strong', 1.5]];
 let ci = 1;
 addEventListener('resize', resize);
 if (window.visualViewport) visualViewport.addEventListener('resize', () => resize());
@@ -106,26 +106,26 @@ const SC = (i, name, sub, o) => ({
   tour: o.tour.map(t => ({ p: at(i, t[0], t[1]), look: L3(i, t[2], t[3], t[4]), h: t[5] ?? 1.6, fov: t[6] ?? 52, wait: 10 })),
 });
 const SCENES = [
-  SC(0, '밤을 지새우는 사람들', 'Nighthawks · 1942', { sky: NIGHTSKY, amb: 'diner', b: [-14, 20, 3.6, 15], baked: true, oil: { sat: 1.0, gain: 1.12, lift: [0.004, 0.008, 0.008] }, move: { travel: 2.6, look: 0.75 }, tour: [[3.12, 11.29, -1.76, 2.08, 0.32, 1.62, 30.5], [1.2, 6.8, 0.0, 1.5, -3.8, 1.62, 32], [3.4, 3.9, 0.2, 1.45, -4.8, 1.58, 34], [-4.6, 5.2, -1.2, 1.45, -2.0, 1.6, 36]] }),
-  SC(1, '오토맷', 'Automat · 1927', { sky: NIGHTSKY, amb: 'cafe', b: [-2.5, 4.5, -2.4, 3.2], baked: true, oil: { sat: 1.0, gain: 1.06, lift: [0.006, 0.006, 0.004] }, move: { travel: 0.8, look: 0.7 }, tour: [[-0.3, 1.5, 0.75, 1.2, -1.6, 1.22, 44], [0.3, 0.7, 0.35, 1.1, -1.75, 1.2, 30], [-1.6, 1.8, 0.6, 1.5, -2.2, 1.4, 46], [1.6, 1.2, 0.0, 1.3, -2.0, 1.3, 44]] }),
-  SC(2, '밤의 창문', 'Night Windows · 1928', { sky: NIGHTSKY, amb: 'nightcity', b: [-14, 14, 1, 12], baked: true, oil: { sat: 1.0, gain: 1.12, lift: [0.006, 0.008, 0.01] }, move: { travel: 1.2, look: 0.7 }, tour: [[0.5, 5.6, 0, 5.2, -0.6, 7.6, 42], [1.0, 4.0, 0.1, 5.0, -1.0, 6.6, 34], [-1.2, 5.2, -1.4, 5.4, -0.6, 7.2, 38], [2.2, 5.4, 1.4, 5.2, -0.8, 7.4, 40]] }),
-  SC(3, '뉴욕의 영화관', 'New York Movie · 1939', { sky: NIGHTSKY, amb: 'theatre', b: [-9.5, 4, -4.6, 4.6], baked: true, oil: { sat: 1.0, gain: 1.2, lift: [0.01, 0.006, 0.006] }, move: { travel: 1.2, look: 0.7 }, tour: [[0.5, 3.9, -0.4, 2.2, -6, 1.6, 56], [2.4, 0.6, 3.95, 1.45, -2.2, 1.5, 36], [-0.8, 3.2, -8, 2.6, -12, 1.6, 50], [1.6, 2.6, 2.3, 1.8, -7, 1.6, 46]] }),
-  SC(4, '드러그 스토어', 'Drug Store · 1927', { sky: NIGHTSKY, amb: 'nightcity', b: [-14, 13, -1.3, 14], baked: true, oil: { sat: 1.0, gain: 1.1, lift: [0.004, 0.008, 0.01] }, move: { travel: 2.0, look: 0.7 }, tour: [[0.8, 11, 1.0, 2.7, -2, 1.7, 38], [-0.2, 5.0, -0.2, 2.4, -2.6, 1.7, 34], [-6, 8, -2, 2.6, -2, 1.7, 44], [7, 8, 3.5, 2.6, -3, 1.7, 44]] }),
-  SC(5, '뉴욕의 사무실', 'Office at Night · 1940', { sky: NIGHTSKY, amb: 'office', b: [-3, 3, -2.6, 4.2], baked: true, oil: { sat: 1.0, gain: 1.02, lift: [0.006, 0.006, 0.004] }, move: { travel: 1.0, look: 0.7 }, tour: [[0.7, 2.5, 0.3, 0.8, -1.8, 3.4, 50], [0.4, 0.6, -0.4, 1.0, -2.4, 2.6, 40], [2.2, 2.8, 0.4, 0.9, -1.8, 3.2, 44], [-1.6, 3.4, 0.6, 0.9, -1.6, 3.4, 50]] }),
-  SC(6, '호텔 방', 'Hotel Room · 1931', { sky: NIGHTSKY, amb: 'room', b: [-2, 2.4, -0.5, 2.6], baked: true, oil: { sat: 1.0, gain: 1.04, lift: [0.006, 0.006, 0.004] }, move: { travel: 0.8, look: 0.7 }, tour: [[-0.75, 1.55, -0.05, 0.8, -1.1, 1.3, 46], [0.4, 0.4, -0.15, 0.8, -1.0, 1.15, 38], [-1.6, 1.2, 0.4, 0.9, -1.4, 1.4, 50], [1.4, 1.8, -0.4, 0.9, -1.4, 1.4, 46]] }),
-  SC(7, '밤의 그림자', 'Night Shadows · 1921', { sky: { dusk: 0, night: 1, sun: [-0.78, 0.42, 0.46], key: 2.4, keyColor: '#f0f0dc' }, amb: 'nightcity', b: [-6, 8, -2, 18], baked: true, oil: { sat: 0.6, gain: 1.12, lift: [0.004, 0.008, 0.01] }, move: { travel: 1.6, look: 0.7 }, tour: [[-2, 17, 2.4, 0.6, -1.6, 16, 46], [0, 14, 2.6, 0.4, 2.0, 12, 42], [-5, 15, 3.5, 1.0, -2.0, 14, 46], [3, 16, 1.0, 0.4, 0.0, 15, 44]] }),
-  SC(8, '밤의 기차', 'Railroad Sunset · 1929', { sky: { dusk: 1, night: 0.5, sun: [0, 0.01, -1], band: 1 }, amb: 'railroad', b: [-30, 30, 3, 20], baked: true, oil: { sat: 1.0, gain: 1.15, lift: [0.01, 0.006, 0.004] }, move: { travel: 3.0, look: 0.7 }, tour: [[3, 11, -6, 4.5, -5, 1.7, 52], [-3, 8, -9, 4.5, -5, 1.7, 46], [-14, 9, -9, 4, -5, 1.7, 50], [10, 8, -2, 4, -6, 1.7, 52]] }),
-  SC(9, '주유소', 'Gas · 1940', { sky: { dusk: 0.8, night: 0.58, sun: [-0.6, 0.02, -0.8], band: 0.35 }, amb: 'country', b: [-13, 13, 1.5, 14], baked: true, oil: { sat: 1.0, gain: 1.06, lift: [0.006, 0.006, 0.006] }, move: { travel: 1.8, look: 0.7 }, tour: [[-2.4, 10.5, 2.6, 1.8, -1.0, 1.6, 46], [-1.6, 5.2, 0.4, 1.3, 0.6, 1.5, 38], [-6.5, 7.0, 3.0, 2.0, -1.0, 1.6, 46], [3.0, 8.5, 4.6, 3.2, -2.0, 1.7, 46]] }),
-  SC(10, '맨해튼 브리지 루프', 'Manhattan Bridge Loop · 1928', { sky: { dusk: 0.12, night: 0, sun: [0.35, 0.76, 0.55] }, amb: 'cityday', b: [-40, 40, -3.4, 22], baked: true, oil: { sat: 0.95, gain: 1.0, lift: [0.006, 0.006, 0.006] }, move: { travel: 2.6, look: 0.7 }, tour: [[0, 20, 2.0, 4.4, -6, 1.6, 46], [-10, 12, -14, 2.0, -2, 1.6, 40], [4, 14, -4, 6, -8, 1.6, 46], [10, 16, 6, 4.5, -6, 1.6, 44]] }),
-  SC(11, '밤의 거리', 'The City · 1927', { sky: { dusk: 0.08, night: 0, sun: [-0.45, 0.74, 0.5] }, amb: 'cityday', spawnY: 24, b: [-11.4, 11.4, 34.6, 41.4], baked: true, oil: { sat: 0.95, gain: 1.0, lift: [0.006, 0.006, 0.006] }, move: { travel: 2.6, look: 0.7 }, tour: [[-10, 36, 1, 5, -4, 2, 50], [-6, 35, -20, 2, -6, 2, 44], [4, 36, 0, 12, -4, 2, 40], [8, 37, -30, 8, -36, 2, 50]] }),
-  SC(12, '코너 살롱', 'Corner Saloon · 1913', { sky: { dusk: 0.1, night: 0, sun: [0.55, 0.55, 0.62] }, amb: 'cityday', b: [-20, 20, 3.4, 16], baked: true, oil: { sat: 0.95, gain: 1.0, lift: [0.006, 0.006, 0.006] }, move: { travel: 2.6, look: 0.7 }, tour: [[17, 13, 4, 4.2, -2, 1.7, 52], [8, 8, -1, 1.6, 0.5, 1.7, 44], [-6, 9, 1, 2.6, -2.5, 1.7, 50], [14, 6, 4, 3.8, -6, 1.7, 50]] }),
-  SC(13, '밤의 방', 'Room in New York · 1932', { sky: NIGHTSKY, amb: 'nightroom', b: [-12, 12, 0.9, 10], baked: true, oil: { sat: 1.0, gain: 1.08, lift: [0.004, 0.006, 0.008] }, move: { travel: 0.8, look: 0.7 }, tour: [[-0.3, 2.7, 0.3, 2.15, -1.8, 2.35, 50], [-1.4, 1.2, -1.3, 2.0, -1.6, 2.3, 36], [1.3, 1.4, 1.6, 2.0, -1.8, 2.3, 36], [0.4, 4.4, 0.2, 2.4, -2.0, 2.5, 42]] }),
-  SC(14, '케이프 코드의 저녁', 'Cape Cod Evening · 1939', { sky: { dusk: 0.5, night: 0.16, sun: [0.82, 0.45, 0.3], band: 0.08 }, amb: 'country', b: [-20, 16, 0.4, 16], baked: true, oil: { sat: 1.0, gain: 1.04, lift: [0.006, 0.006, 0.004] }, move: { travel: 1.8, look: 0.7 }, tour: [[1.4, 10.5, 3.0, 1.7, -1.0, 1.6, 40], [2.6, 5.5, 3.4, 1.0, -1.2, 1.5, 34], [-3, 8, 0.2, 0.9, 1.5, 1.6, 40], [6, 9, 2.0, 1.6, -0.8, 1.7, 42]] }),
-  SC(15, '밤의 다리', 'Night on the El Train · 1918', { sky: NIGHTSKY, amb: 'eltrain', b: [-0.8, 0.8, -9.4, 3.4], baked: true, oil: { sat: 1.0, gain: 1.08, lift: [0.006, 0.006, 0.004] }, move: { travel: 1.2, look: 0.7 }, tour: [[0.9, -1.0, -1.1, 1.05, -5.3, 1.55, 50], [0.4, -3.4, -1.1, 1.1, -5.3, 1.3, 42], [0.3, -8.4, -1.1, 1.0, -5.2, 1.5, 46], [0.6, 2.6, -0.4, 1.4, -9.0, 1.6, 52]] }),
-  SC(16, '조용한 거리', 'Early Sunday Morning · 1930', { sky: { dusk: 0.3, night: 0, sun: [0.9, 0.17, 0.42] }, amb: 'morning', b: [-50, 50, -2.4, 18], baked: true, oil: { sat: 1.0, gain: 1.02, lift: [0.006, 0.006, 0.006] }, move: { travel: 3.0, look: 0.7 }, tour: [[1.5, 11, 1.5, 4.4, -3, 2.2, 46], [-8, 8, -6, 1.6, -1, 1.7, 44], [12, 10, 2, 3.4, -3, 1.7, 50], [-20, 12, -6, 4.2, -3, 1.8, 48]] }),
-  SC(17, '호텔 로비', 'Hotel Lobby · 1943', { sky: NIGHTSKY, amb: 'lobby', b: [-4.4, 5.4, -5.6, 4.6], baked: true, oil: { sat: 1.0, gain: 1.03, lift: [0.006, 0.006, 0.004] }, move: { travel: 1.4, look: 0.7 }, tour: [[4.4, 5.0, -1.2, 1.0, -3.0, 2.0, 54], [0.4, 0.6, -2.6, 1.1, -3.0, 1.5, 40], [2.6, 4.2, 3.6, 0.8, 2.4, 1.6, 44], [-1.2, 3.6, 2.0, 1.8, -4.6, 1.7, 50]] }),
-  SC(18, '야간의 창가', 'Summer Evening · 1947', { sky: NIGHTSKY, amb: 'country', b: [-12, 12, 1.3, 14], baked: true, oil: { sat: 1.0, gain: 1.05, lift: [0.004, 0.006, 0.008] }, move: { travel: 1.6, look: 0.7 }, tour: [[3.2, 4.6, 4.1, 1.45, -1.6, 1.8, 44], [1.5, 6.5, 3.6, 1.6, -1.4, 1.9, 46], [5.0, 3.6, 3.0, 1.5, -2.4, 1.7, 40], [-2.5, 5, 3.4, 1.6, -1.8, 1.8, 48]] }),
-  SC(19, '어둠 속의 집', 'House at Dusk · 1935', { sky: { dusk: 0.85, night: 0.42, sun: [-0.3, 0.01, -1], band: 0.3 }, amb: 'duskcity', spawnY: 11, b: [-9.4, 5.4, 16.6, 21.4], baked: true, oil: { sat: 1.0, gain: 1.08, lift: [0.006, 0.008, 0.012] }, move: { travel: 2.4, look: 0.7 }, tour: [[-2, 19, -4, 13.5, -2, 1.6, 50], [-3.6, 17.4, -3.9, 14.0, -2, 1.6, 30], [3, 18.6, 14, 7, -6, 1.6, 48], [-7, 18.6, -14, 15, -2, 1.6, 46]] }),
+  SC(0, 'Nighthawks', 'Edward Hopper · 1942', { sky: NIGHTSKY, amb: 'diner', b: [-14, 20, 3.6, 15], baked: true, oil: { sat: 1.0, gain: 1.12, lift: [0.004, 0.008, 0.008] }, move: { travel: 2.6, look: 0.75 }, tour: [[3.12, 11.29, -1.76, 2.08, 0.32, 1.62, 30.5], [1.2, 6.8, 0.0, 1.5, -3.8, 1.62, 32], [3.4, 3.9, 0.2, 1.45, -4.8, 1.58, 34], [-4.6, 5.2, -1.2, 1.45, -2.0, 1.6, 36]] }),
+  SC(1, 'Automat', 'Edward Hopper · 1927', { sky: NIGHTSKY, amb: 'cafe', b: [-2.5, 4.5, -2.4, 3.2], baked: true, oil: { sat: 1.0, gain: 1.06, lift: [0.006, 0.006, 0.004] }, move: { travel: 0.8, look: 0.7 }, tour: [[-0.3, 1.5, 0.75, 1.2, -1.6, 1.22, 44], [0.3, 0.7, 0.35, 1.1, -1.75, 1.2, 30], [-1.6, 1.8, 0.6, 1.5, -2.2, 1.4, 46], [1.6, 1.2, 0.0, 1.3, -2.0, 1.3, 44]] }),
+  SC(2, 'Night Windows', 'Edward Hopper · 1928', { sky: NIGHTSKY, amb: 'nightcity', b: [-14, 14, 1, 12], baked: true, oil: { sat: 1.0, gain: 1.12, lift: [0.006, 0.008, 0.01] }, move: { travel: 1.2, look: 0.7 }, tour: [[0.5, 5.6, 0, 5.2, -0.6, 7.6, 42], [1.0, 4.0, 0.1, 5.0, -1.0, 6.6, 34], [-1.2, 5.2, -1.4, 5.4, -0.6, 7.2, 38], [2.2, 5.4, 1.4, 5.2, -0.8, 7.4, 40]] }),
+  SC(3, 'New York Movie', 'Edward Hopper · 1939', { sky: NIGHTSKY, amb: 'theatre', b: [-9.5, 4, -4.6, 4.6], baked: true, oil: { sat: 1.0, gain: 1.2, lift: [0.01, 0.006, 0.006] }, move: { travel: 1.2, look: 0.7 }, tour: [[0.5, 3.9, -0.4, 2.2, -6, 1.6, 56], [2.4, 0.6, 3.95, 1.45, -2.2, 1.5, 36], [-0.8, 3.2, -8, 2.6, -12, 1.6, 50], [1.6, 2.6, 2.3, 1.8, -7, 1.6, 46]] }),
+  SC(4, 'Drug Store', 'Edward Hopper · 1927', { sky: NIGHTSKY, amb: 'nightcity', b: [-14, 13, -1.3, 14], baked: true, oil: { sat: 1.0, gain: 1.1, lift: [0.004, 0.008, 0.01] }, move: { travel: 2.0, look: 0.7 }, tour: [[0.8, 11, 1.0, 2.7, -2, 1.7, 38], [-0.2, 5.0, -0.2, 2.4, -2.6, 1.7, 34], [-6, 8, -2, 2.6, -2, 1.7, 44], [7, 8, 3.5, 2.6, -3, 1.7, 44]] }),
+  SC(5, 'Office at Night', 'Edward Hopper · 1940', { sky: NIGHTSKY, amb: 'office', b: [-3, 3, -2.6, 4.2], baked: true, oil: { sat: 1.0, gain: 1.02, lift: [0.006, 0.006, 0.004] }, move: { travel: 1.0, look: 0.7 }, tour: [[0.7, 2.5, 0.3, 0.8, -1.8, 3.4, 50], [0.4, 0.6, -0.4, 1.0, -2.4, 2.6, 40], [2.2, 2.8, 0.4, 0.9, -1.8, 3.2, 44], [-1.6, 3.4, 0.6, 0.9, -1.6, 3.4, 50]] }),
+  SC(6, 'Hotel Room', 'Edward Hopper · 1931', { sky: NIGHTSKY, amb: 'room', b: [-2, 2.4, -0.5, 2.6], baked: true, oil: { sat: 1.0, gain: 1.04, lift: [0.006, 0.006, 0.004] }, move: { travel: 0.8, look: 0.7 }, tour: [[-0.75, 1.55, -0.05, 0.8, -1.1, 1.3, 46], [0.4, 0.4, -0.15, 0.8, -1.0, 1.15, 38], [-1.6, 1.2, 0.4, 0.9, -1.4, 1.4, 50], [1.4, 1.8, -0.4, 0.9, -1.4, 1.4, 46]] }),
+  SC(7, 'Night Shadows', 'Edward Hopper · 1921', { sky: { dusk: 0, night: 1, sun: [-0.78, 0.42, 0.46], key: 2.4, keyColor: '#f0f0dc' }, amb: 'nightcity', b: [-6, 8, -2, 18], baked: true, oil: { sat: 0.6, gain: 1.12, lift: [0.004, 0.008, 0.01] }, move: { travel: 1.6, look: 0.7 }, tour: [[-2, 17, 2.4, 0.6, -1.6, 16, 46], [0, 14, 2.6, 0.4, 2.0, 12, 42], [-5, 15, 3.5, 1.0, -2.0, 14, 46], [3, 16, 1.0, 0.4, 0.0, 15, 44]] }),
+  SC(8, 'Railroad Sunset', 'Edward Hopper · 1929', { sky: { dusk: 1, night: 0.5, sun: [0, 0.01, -1], band: 1 }, amb: 'railroad', b: [-30, 30, 3, 20], baked: true, oil: { sat: 1.0, gain: 1.15, lift: [0.01, 0.006, 0.004] }, move: { travel: 3.0, look: 0.7 }, tour: [[3, 11, -6, 4.5, -5, 1.7, 52], [-3, 8, -9, 4.5, -5, 1.7, 46], [-14, 9, -9, 4, -5, 1.7, 50], [10, 8, -2, 4, -6, 1.7, 52]] }),
+  SC(9, 'Gas', 'Edward Hopper · 1940', { sky: { dusk: 0.8, night: 0.58, sun: [-0.6, 0.02, -0.8], band: 0.35 }, amb: 'country', b: [-13, 13, 1.5, 14], baked: true, oil: { sat: 1.0, gain: 1.06, lift: [0.006, 0.006, 0.006] }, move: { travel: 1.8, look: 0.7 }, tour: [[-2.4, 10.5, 2.6, 1.8, -1.0, 1.6, 46], [-1.6, 5.2, 0.4, 1.3, 0.6, 1.5, 38], [-6.5, 7.0, 3.0, 2.0, -1.0, 1.6, 46], [3.0, 8.5, 4.6, 3.2, -2.0, 1.7, 46]] }),
+  SC(10, 'Manhattan Bridge Loop', 'Edward Hopper · 1928', { sky: { dusk: 0.12, night: 0, sun: [0.35, 0.76, 0.55] }, amb: 'cityday', b: [-40, 40, -3.4, 22], baked: true, oil: { sat: 0.95, gain: 1.0, lift: [0.006, 0.006, 0.006] }, move: { travel: 2.6, look: 0.7 }, tour: [[0, 20, 2.0, 4.4, -6, 1.6, 46], [-10, 12, -14, 2.0, -2, 1.6, 40], [4, 14, -4, 6, -8, 1.6, 46], [10, 16, 6, 4.5, -6, 1.6, 44]] }),
+  SC(11, 'The City', 'Edward Hopper · 1927', { sky: { dusk: 0.08, night: 0, sun: [-0.45, 0.74, 0.5] }, amb: 'cityday', spawnY: 24, b: [-11.4, 11.4, 34.6, 41.4], baked: true, oil: { sat: 0.95, gain: 1.0, lift: [0.006, 0.006, 0.006] }, move: { travel: 2.6, look: 0.7 }, tour: [[-10, 36, 1, 5, -4, 2, 50], [-6, 35, -20, 2, -6, 2, 44], [4, 36, 0, 12, -4, 2, 40], [8, 37, -30, 8, -36, 2, 50]] }),
+  SC(12, 'New York Corner (Corner Saloon)', 'Edward Hopper · 1913', { sky: { dusk: 0.1, night: 0, sun: [0.55, 0.55, 0.62] }, amb: 'cityday', b: [-20, 20, 3.4, 16], baked: true, oil: { sat: 0.95, gain: 1.0, lift: [0.006, 0.006, 0.006] }, move: { travel: 2.6, look: 0.7 }, tour: [[17, 13, 4, 4.2, -2, 1.7, 52], [8, 8, -1, 1.6, 0.5, 1.7, 44], [-6, 9, 1, 2.6, -2.5, 1.7, 50], [14, 6, 4, 3.8, -6, 1.7, 50]] }),
+  SC(13, 'Room in New York', 'Edward Hopper · 1932', { sky: NIGHTSKY, amb: 'nightroom', b: [-12, 12, 0.9, 10], baked: true, oil: { sat: 1.0, gain: 1.08, lift: [0.004, 0.006, 0.008] }, move: { travel: 0.8, look: 0.7 }, tour: [[-0.3, 2.7, 0.3, 2.15, -1.8, 2.35, 50], [-1.4, 1.2, -1.3, 2.0, -1.6, 2.3, 36], [1.3, 1.4, 1.6, 2.0, -1.8, 2.3, 36], [0.4, 4.4, 0.2, 2.4, -2.0, 2.5, 42]] }),
+  SC(14, 'Cape Cod Evening', 'Edward Hopper · 1939', { sky: { dusk: 0.5, night: 0.16, sun: [0.82, 0.45, 0.3], band: 0.08 }, amb: 'country', b: [-20, 16, 0.4, 16], baked: true, oil: { sat: 1.0, gain: 1.04, lift: [0.006, 0.006, 0.004] }, move: { travel: 1.8, look: 0.7 }, tour: [[1.4, 10.5, 3.0, 1.7, -1.0, 1.6, 40], [2.6, 5.5, 3.4, 1.0, -1.2, 1.5, 34], [-3, 8, 0.2, 0.9, 1.5, 1.6, 40], [6, 9, 2.0, 1.6, -0.8, 1.7, 42]] }),
+  SC(15, 'Night on the El Train', 'Edward Hopper · 1918', { sky: NIGHTSKY, amb: 'eltrain', b: [-0.8, 0.8, -9.4, 3.4], baked: true, oil: { sat: 1.0, gain: 1.08, lift: [0.006, 0.006, 0.004] }, move: { travel: 1.2, look: 0.7 }, tour: [[0.9, -1.0, -1.1, 1.05, -5.3, 1.55, 50], [0.4, -3.4, -1.1, 1.1, -5.3, 1.3, 42], [0.3, -8.4, -1.1, 1.0, -5.2, 1.5, 46], [0.6, 2.6, -0.4, 1.4, -9.0, 1.6, 52]] }),
+  SC(16, 'Early Sunday Morning', 'Edward Hopper · 1930', { sky: { dusk: 0.3, night: 0, sun: [0.9, 0.17, 0.42] }, amb: 'morning', b: [-50, 50, -2.4, 18], baked: true, oil: { sat: 1.0, gain: 1.02, lift: [0.006, 0.006, 0.006] }, move: { travel: 3.0, look: 0.7 }, tour: [[1.5, 11, 1.5, 4.4, -3, 2.2, 46], [-8, 8, -6, 1.6, -1, 1.7, 44], [12, 10, 2, 3.4, -3, 1.7, 50], [-20, 12, -6, 4.2, -3, 1.8, 48]] }),
+  SC(17, 'Hotel Lobby', 'Edward Hopper · 1943', { sky: NIGHTSKY, amb: 'lobby', b: [-4.4, 5.4, -5.6, 4.6], baked: true, oil: { sat: 1.0, gain: 1.03, lift: [0.006, 0.006, 0.004] }, move: { travel: 1.4, look: 0.7 }, tour: [[4.4, 5.0, -1.2, 1.0, -3.0, 2.0, 54], [0.4, 0.6, -2.6, 1.1, -3.0, 1.5, 40], [2.6, 4.2, 3.6, 0.8, 2.4, 1.6, 44], [-1.2, 3.6, 2.0, 1.8, -4.6, 1.7, 50]] }),
+  SC(18, 'Summer Evening', 'Edward Hopper · 1947', { sky: NIGHTSKY, amb: 'country', b: [-12, 12, 1.3, 14], baked: true, oil: { sat: 1.0, gain: 1.05, lift: [0.004, 0.006, 0.008] }, move: { travel: 1.6, look: 0.7 }, tour: [[3.2, 4.6, 4.1, 1.45, -1.6, 1.8, 44], [1.5, 6.5, 3.6, 1.6, -1.4, 1.9, 46], [5.0, 3.6, 3.0, 1.5, -2.4, 1.7, 40], [-2.5, 5, 3.4, 1.6, -1.8, 1.8, 48]] }),
+  SC(19, 'House at Dusk', 'Edward Hopper · 1935', { sky: { dusk: 0.85, night: 0.42, sun: [-0.3, 0.01, -1], band: 0.3 }, amb: 'duskcity', spawnY: 11, b: [-9.4, 5.4, 16.6, 21.4], baked: true, oil: { sat: 1.0, gain: 1.08, lift: [0.006, 0.008, 0.012] }, move: { travel: 2.4, look: 0.7 }, tour: [[-2, 19, -4, 13.5, -2, 1.6, 50], [-3.6, 17.4, -3.9, 14.0, -2, 1.6, 30], [3, 18.6, 14, 7, -6, 1.6, 48], [-7, 18.6, -14, 15, -2, 1.6, 46]] }),
 ];
 
 // ---------- 세계 ----------
@@ -153,7 +153,7 @@ async function init() {
   player.h.root.visible = false;            // 타이틀의 카메라는 걷는 사람이 선 자리에 있다: 시작 전에는 몸을 숨긴다 (머리 속이 비치지 않게)
   window.__v = { player, state, npcs, cam, asmr, SCENES, goScene, setAsmr, W, renderer, rtOld, rt, post, skipPaint() { if (trans && trans.phase === 'out') applyScene(trans.next); trans = null; fadeV = 1; }, bench() { const gl = renderer.getContext(), px = new Uint8Array(4), t0 = performance.now(); for (let i = 0; i < 8; i++) { renderer.setRenderTarget(rt); renderer.render(scene, camera); renderer.setRenderTarget(null); renderer.render(post.scene, post.cam); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); } return { ms: (performance.now() - t0) / 8, tris: renderer.info.render.triangles, size: [rt.width, rt.height] }; } };
   resize();
-  ui.startMsg.textContent = TV ? '곧 시작합니다 · 리모컨 확인(OK) 버튼을 누르면 소리가 켜집니다' : '곧 시작합니다 · 화면을 누르면 바로 들어갑니다';
+  ui.startMsg.textContent = TV ? 'Starting soon · press OK on the remote to turn on the sound' : 'Starting soon · tap the screen to enter now';
   ui.start.classList.add('ready');
   if (!REC || REC_AUDIO) requestAnimationFrame(loop);
   if (REC) { setClean(true); begin(); window.__rec = { frame: dt => tick(dt), scene: () => state.si, audio: null }; if (REC_AUDIO) recAudio(); }
@@ -230,7 +230,7 @@ addEventListener('keydown', e => {
   if (TV) {   // 리모컨: ← → 로 그림 넘기기, 확인(OK)으로 소리 켜기/끄기
     if (k === 'ArrowLeft') { goScene(state.si - 1); return; }
     if (k === 'ArrowRight') { goScene(state.si + 1); return; }
-    if (k === 'Enter') { sound.start(); if (state.tvSoundOn) { sound.setMuted(!sound.muted); toast(sound.muted ? '소리 끔' : '소리 켬'); } else { state.tvSoundOn = true; sound.setMuted(false); toast('소리 켬'); } return; }
+    if (k === 'Enter') { sound.start(); if (state.tvSoundOn) { sound.setMuted(!sound.muted); toast(sound.muted ? 'Sound off' : 'Sound on'); } else { state.tvSoundOn = true; sound.setMuted(false); toast('Sound on'); } return; }
   }
   lastInput = now;
   if (e.repeat && !k.startsWith('Arrow') && !/^Key[WASDQE]$/.test(k) && k !== 'Shift') return;
@@ -242,16 +242,16 @@ addEventListener('keydown', e => {
   // 어디서나: 스테이지 이동 · ASMR · 소리 · 품질
   if (k === 'KeyV') { setClean(!state.clean); return; }
   if (k === 'KeyF') { toggleFullscreen(); return; }
-  if (k === 'KeyN') { scanOn = !scanOn; post.mat.uniforms.uScan.value = scanOn ? 1 : 0; toast(scanOn ? '스캔라인 켬' : '스캔라인 끔'); return; }
-  if (k === 'KeyB') { ci = (ci + 1) % CANVAS.length; post.mat.uniforms.uCanvas.value = CANVAS[ci][1]; toast('캔버스 재질: ' + CANVAS[ci][0]); return; }
+  if (k === 'KeyN') { scanOn = !scanOn; post.mat.uniforms.uScan.value = scanOn ? 1 : 0; toast(scanOn ? 'Scanlines on' : 'Scanlines off'); return; }
+  if (k === 'KeyB') { ci = (ci + 1) % CANVAS.length; post.mat.uniforms.uCanvas.value = CANVAS[ci][1]; toast('Canvas texture: ' + CANVAS[ci][0]); return; }
   const dm = /^(?:Digit|Numpad)([0-9])$/.exec(k);
   if (dm) { const n = dm[1] === '0' ? 9 : +dm[1] - 1; if (n < SCENES.length) goScene(n); return; }
   if (k === 'BracketRight' || k === 'Tab') { goScene(state.si + (e.shiftKey ? -1 : 1)); return; }
   if (k === 'BracketLeft' || k === 'Comma') { goScene(state.si - 1); return; }
   if (k === 'Period') { goScene(state.si + 1); return; }
   if (k === 'KeyR') { setAsmr(!asmr.on); return; }
-  if (k === 'KeyM') { sound.setMuted(!sound.muted); toast(sound.muted ? '소리 끔' : '소리 켬'); return; }
-  if (k === 'KeyG') { qi = (qi + 1) % QUALITY.length; sun.castShadow = QUALITY[qi].shadow; resize(); toast('그래픽: ' + QUALITY[qi].name); return; }
+  if (k === 'KeyM') { sound.setMuted(!sound.muted); toast(sound.muted ? 'Sound off' : 'Sound on'); return; }
+  if (k === 'KeyG') { qi = (qi + 1) % QUALITY.length; sun.castShadow = QUALITY[qi].shadow; resize(); toast('Graphics: ' + QUALITY[qi].name); return; }
   if (k === 'KeyH') { toggleHelp(); return; }
   // 자동 감상이 기본. 걷기·시점·상호작용 키를 누르는 순간 직접 조작으로 바뀐다
   if (asmr.on) {
@@ -265,7 +265,7 @@ addEventListener('keydown', e => {
   if (k === 'Space' && !state.dialog) jump();
   if (k === 'KeyT') skipTime();
   if (k === 'KeyH') toggleHelp();
-  if (k === 'KeyP') requestPainting('스케치');
+  if (k === 'KeyP') requestPainting('Sketch');
   if (k === 'KeyC') { cam.tdist = cam.tdist > 8 ? 4.2 : cam.tdist > 5 ? 10 : 6.2; }
 });
 addEventListener('keyup', e => keys.delete(keyOf(e)));
@@ -339,7 +339,7 @@ ui.fsSw.addEventListener('click', e => { e.stopPropagation(); toggleFullscreen()
 function setClean(on) {
   state.clean = on;
   document.body.classList.toggle('clean', on);
-  if (!TV) toast(on ? '표시 숨김 · V를 다시 누르면 보입니다' : '표시 켬');
+  if (!TV) toast(on ? 'Overlay hidden · press V to show it again' : 'Overlay shown');
 }
 function begin() {
   if (state.started) return;
@@ -347,7 +347,7 @@ function begin() {
   document.body.classList.add('playing');
   showPlace(SCENES[state.si]);
   setAsmr(true);                       // 자동 감상이 기본
-  if (TV) { setClean(true); toast('← → 이전·다음 그림 · 확인(OK) 소리 켜기'); }
+  if (TV) { setClean(true); toast('← → previous / next painting · OK turns on the sound'); }
 }
 const down = (...ks) => ks.some(k => keys.has(k));
 
@@ -355,17 +355,17 @@ const down = (...ks) => ks.some(k => keys.has(k));
 function skipTime() {
   const h = state.hour;
   let target;
-  if (h >= 5.6 && h < 9.5) target = [12, '한낮'];
-  else if (h >= 9.5 && h < 17.8) target = [18.4, '해질녘'];
-  else if (h >= 17.8 && h < 21) target = [21.5, '별이 빛나는 밤'];
-  else target = [6.5, '이른 아침'];
+  if (h >= 5.6 && h < 9.5) target = [12, 'Midday'];
+  else if (h >= 9.5 && h < 17.8) target = [18.4, 'Dusk'];
+  else if (h >= 17.8 && h < 21) target = [21.5, 'Night'];
+  else target = [6.5, 'Early morning'];
   state.hour = target[0];
   npcs.setNight(isNightHour(state.hour), true);
   toast(target[1]);
 }
 function fmtHour(h) {
   const hh = Math.floor(h) % 24, mm = Math.floor((h % 1) * 60);
-  const ap = hh < 12 ? '오전' : '오후', h12 = hh % 12 === 0 ? 12 : hh % 12;
+  const ap = hh < 12 ? 'AM' : 'PM', h12 = hh % 12 === 0 ? 12 : hh % 12;
   return `${ap} ${h12}:${String(mm).padStart(2, '0')}`;
 }
 const cA = new THREE.Color(), cB = new THREE.Color();
@@ -439,7 +439,7 @@ function updatePlayer(dt) {
   p.pos.x += p.vel.x * dt; p.pos.z += p.vel.z * dt;
   W.resolve(p.pos, 0.33, p.pos.y);
   // 이 그림의 무대 밖으로는 나가지 않는다
-  if (SCENES[state.si].bound(p.pos) && ml > 0 && now - state.edgeT > 7) { state.edgeT = now; toast('이 그림의 가장자리예요 · , . 키로 이전·다음 그림으로'); }
+  if (SCENES[state.si].bound(p.pos) && ml > 0 && now - state.edgeT > 7) { state.edgeT = now; toast('This is the edge of the painting · use , and . for the previous / next painting'); }
   for (const n of npcs.list) {
     if (!n.visible) continue;
     const dx = p.pos.x - n.pos.x, dz = p.pos.z - n.pos.z, d = Math.hypot(dx, dz), R = n.mode === 'sit' ? 0.45 : 0.6;
@@ -468,9 +468,9 @@ function sitOn(seat) {
   player.pos.set(seat.x, seat.kind === 'ground' ? seat.y : seat.y - 0.52, seat.z);
   player.yaw = seat.th; player.vel.set(0, 0, 0);
   player.h.root.position.copy(player.pos); player.h.body.rotation.y = player.yaw;
-  if (seat.kind === 'cafe') say('', [state.night > 0.5 ? '노란 가스등 아래 앉았다. 마리가 따뜻한 커피를 내어 준다.' : '테라스에 앉아 커피를 한 잔 시켰다. 광장의 소리가 기분 좋게 들린다.']);
-  else if (seat.view) say('', [state.night > 0.5 ? '마을 위로 별들이 소용돌이친다. 첨탑 너머로 초승달이 빛난다…' : '언덕 위에서 마을이 한눈에 내려다보인다. 밤이 되면 이곳의 하늘이 가장 아름답다고 한다.']);
-  else if (seat.kind === 'ground') say('', ['건초 더미에 기대어 쉬었다. 마른 풀 냄새가 난다.']);
+  if (seat.kind === 'cafe') say('', [state.night > 0.5 ? 'You sit under the yellow gaslight. A warm cup of coffee arrives.' : 'You sit on the terrace and order a coffee. The square hums pleasantly.']);
+  else if (seat.view) say('', [state.night > 0.5 ? 'Stars swirl over the town. A crescent moon shines beyond the spire…' : 'The whole town lies below the hill. They say the sky here is loveliest at night.']);
+  else if (seat.kind === 'ground') say('', ['You rest against a haystack. It smells of dry grass.']);
   if (seat.view) { cam.tdist = 9; cam.pitch = 0.05; cam.yaw = seat.th + Math.PI; }
 }
 function standUp() {
@@ -561,20 +561,20 @@ function findFocus() {
     const score = d - facing * 0.8;
     if (score < bs) { bs = score; best = obj; }
   };
-  for (const n of npcs.list) if (n.visible) consider(n.pos.x, n.pos.z, 2.4, { type: 'npc', n, label: `말 걸기 — ${n.name}` });
+  for (const n of npcs.list) if (n.visible) consider(n.pos.x, n.pos.z, 2.4, { type: 'npc', n, label: `Talk — ${n.name}` });
   for (const it of W.interact) consider(it.x, it.z, it.r, { type: it.kind, it, label: it.label });
-  for (const id in W.seats) { const s = W.seats[id]; if (!s.occupant) consider(s.x, s.z, 1.3, { type: 'seat', s, label: s.kind === 'cafe' ? '테라스에 앉기' : s.kind === 'chair' ? '의자에 앉기' : s.kind === 'ground' ? '건초 더미에 기대기' : '벤치에 앉기' }); }
-  if (isSunflower(p.x, p.z) && !best) best = { type: 'sunflower', label: '해바라기 한 송이 꺾기' };
-  if (isWheat(p.x, p.z) && !best) best = { type: 'wheat', label: '밀 이삭 만져보기' };
+  for (const id in W.seats) { const s = W.seats[id]; if (!s.occupant) consider(s.x, s.z, 1.3, { type: 'seat', s, label: s.kind === 'cafe' ? 'Sit on the terrace' : s.kind === 'chair' ? 'Sit down' : s.kind === 'ground' ? 'Lean on the haystack' : 'Sit on the bench' }); }
+  if (isSunflower(p.x, p.z) && !best) best = { type: 'sunflower', label: 'Pick a sunflower' };
+  if (isWheat(p.x, p.z) && !best) best = { type: 'wheat', label: 'Touch the wheat' };
   return best;
 }
 const LETTERS = [
-  '사랑하는 테오에게 — 나는 별을 볼 때마다 꿈을 꾸게 된다.',
-  '테오에게 — 밤은 낮보다 훨씬 더 생기 있고 풍부한 색을 지니고 있다고 종종 생각한다.',
-  '테오에게 — 위대한 일은 충동으로 되는 것이 아니라, 작은 일들이 차곡차곡 모여 이루어지는 것이다.',
-  '테오에게 — 나는 그림을 꿈꾸고, 그리고 그 꿈을 그린다.',
-  '테오에게 — 노랑은 얼마나 아름다운 색인가! 그것은 태양이다.',
-  '테오에게 — 무언가를 사랑하는 것, 그것이 신을 아는 가장 좋은 길이라고 나는 생각한다.',
+  'Dear Theo — looking at the stars always makes me dream.',
+  'Dear Theo — I often think the night is more alive and richly coloured than the day.',
+  'Dear Theo — great things are not done by impulse, but by a series of small things brought together.',
+  'Dear Theo — I dream my painting, and I paint my dream.',
+  'Dear Theo — how beautiful yellow is! It stands for the sun.',
+  'Dear Theo — I think the best way to know God is to love many things.',
 ];
 let letterIdx = 0;
 function onEnter() {
@@ -591,26 +591,26 @@ function onEnter() {
     }
     case 'seat': sitOn(f.s); break;
     case 'say': say('', [f.it.text]); break;
-    case 'fountain': say('', [night ? '물 위에 별빛이 일렁인다. 동전 하나를 던지고 소원을 빌었다.' : '차가운 물로 얼굴을 씻었다. 햇빛이 물방울마다 부서진다.']); sound.pluck(); break;
-    case 'church': sound.bell(); say('', ['뎅— 뎅— 뎅— 종소리가 마을 지붕 위로 퍼져 나간다.']); break;
+    case 'fountain': say('', [night ? 'Starlight ripples on the water. You toss a coin and make a wish.' : 'You splash cold water on your face. Sunlight breaks in every drop.']); sound.pluck(); break;
+    case 'church': sound.bell(); say('', ['Dong — dong — dong — the bell rolls over the rooftops.']); break;
     case 'yellowhouse': {
-      const lines = ['노란 집. 친구를 기다리며 방을 해바라기 그림으로 채웠던 곳이다.'];
-      if (state.sunflowers > 0) { lines.push(`가방 속 해바라기 ${state.sunflowers}송이를 꽃병에 꽂았다. 방이 한결 환해졌다.`); state.sunflowers = 0; updateBag(); }
-      else lines.push('「해바라기」 그림(숫자키 4)에서 꽃을 꺾어 오면 꽃병에 꽂을 수 있다.');
+      const lines = ['The Yellow House, where a room was filled with sunflowers while waiting for a friend.'];
+      if (state.sunflowers > 0) { lines.push(`You put ${state.sunflowers} sunflowers in the vase. The room feels brighter.`); state.sunflowers = 0; updateBag(); }
+      else lines.push('Pick flowers in the Sunflowers painting and bring them here for the vase.');
       say('', lines); break;
     }
-    case 'mailbox': say('편지', [LETTERS[letterIdx++ % LETTERS.length]]); break;
-    case 'windmill': say('', ['풍차가 삐걱이며 천천히 돈다. 언덕 위로 바람이 지나간다.']); break;
-    case 'bridge': say('', [night ? '가로등 불빛이 물 위에 노란 기둥처럼 흔들린다. 별이 강물에 쏟아진 것 같다.' : '도개교 난간에 기대어 강물을 내려다본다. 빨래하는 여인의 콧노래가 들린다.']); break;
+    case 'mailbox': say('Letter', [LETTERS[letterIdx++ % LETTERS.length]]); break;
+    case 'windmill': say('', ['The windmill creaks slowly round. Wind passes over the hill.']); break;
+    case 'bridge': say('', [night ? 'Lamplight sways on the water like yellow pillars, as if the stars had spilled into the river.' : 'You lean on the drawbridge rail and watch the river. Someone hums while washing.']); break;
     case 'easel': {
       const it = f.it; player.yaw = it.th + Math.PI; cam.yaw = it.th; lastCamInput = now;
-      requestPainting('그림'); break;
+      requestPainting('Painting'); break;
     }
     case 'sunflower':
-      if (state.sunflowers >= 12) say('', ['가방이 해바라기로 가득 찼다. 노란 집 꽃병에 꽂아 두자.']);
-      else { state.sunflowers++; updateBag(); sound.pluck(); toast(`해바라기를 꺾었다 (${state.sunflowers}송이)`); }
+      if (state.sunflowers >= 12) say('', ['Your bag is full of sunflowers. Put them in the vase at the Yellow House.']);
+      else { state.sunflowers++; updateBag(); sound.pluck(); toast(`Picked a sunflower (${state.sunflowers})`); }
       break;
-    case 'wheat': say('', ['손끝에 닿는 이삭이 따뜻하다. 바람이 불 때마다 밀밭이 금빛으로 일렁인다.']); break;
+    case 'wheat': say('', ['The ears of wheat are warm to the touch. The field ripples gold in the wind.']); break;
   }
 }
 function updateBag() { ui.bag.textContent = state.sunflowers ? `🌻 × ${state.sunflowers}` : ''; ui.bag.classList.toggle('on', state.sunflowers > 0); }
@@ -649,7 +649,7 @@ function showPlace(z) {
 function requestPainting(title) { state.capture = title; }
 function finishCapture() {
   const url = renderer.domElement.toDataURL('image/jpeg', 0.92);
-  const tod = state.night > 0.6 ? '밤' : state.dusk > 0.4 ? '해질녘' : state.hour < 11 ? '아침' : '한낮';
+  const tod = state.night > 0.6 ? 'night' : state.dusk > 0.4 ? 'dusk' : state.hour < 11 ? 'morning' : 'midday';
   ui.paintImg.src = url; ui.paintTitle.textContent = `${SCENES[state.si].name}, ${tod}`;
   state.painting = true; ui.paint.classList.add('on'); keys.clear();
 }
@@ -710,7 +710,7 @@ function tick(dt) {
   if (active && !asmr.on) {
     updatePlayer(dt);
     focus = state.dialog ? null : findFocus();
-    ui.prompt.innerHTML = focus || state.sitting ? `<kbd>Enter</kbd> ${state.sitting ? '일어나기' : focus.label}` : '';
+    ui.prompt.innerHTML = focus || state.sitting ? `<kbd>Enter</kbd> ${state.sitting ? 'Stand up' : focus.label}` : '';
     ui.prompt.classList.toggle('on', !!(focus || state.sitting) && !state.dialog);
     updateDialog(dt);
   } else ui.prompt.classList.remove('on');
