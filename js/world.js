@@ -386,10 +386,12 @@ export function buildWorld(scene, opt = {}) {
   });
 
   // ============ 11. 밤의 거리 (도시) ============
+  // 원작: 지붕 위에서 내려다본 광장 모퉁이. 둥근 모퉁이의 맨사드 지붕 건물(청록 탑 지붕, 아치 창, 줄무늬 차양),
+  // 왼쪽 곡선 잔디밭의 광장과 그 뒤의 붉은 연립, 멀리 붉은 탑, 오른쪽 흰 고층 벽과 노란 건물, 아래 갈색 지붕들.
   set(11, k => {
-    ground(k, mat('#8a8a80'), 260);
+    ground(k, mat('#c8c0a8'), 260);
     k.col(-12, 12, 34, 42, 24, { nocam: true });            // 내려다보는 높은 자리
-    baked(k, 'assets/city.glb?v=1', { figs: [['walkA', 90, 'walk'], ['walkB', -90, 'walk']], walkers: [['walkA', [[-24, -0.4], [22, 0.6]], 0.7, 2], ['walkB', [[30, 0.8], [-12, -1.2]], 0.6, 3]], walkShadow: { sun: [-0.5, -0.62, 1.7], color: 0x3a3c38, opacity: 0.5 }, flicker: 0 });
+    baked(k, 'assets/city.glb?v=2', { figs: [['walkA', -60, 'walk'], ['walkB', 120, 'walk']], walkers: [['walkA', [[-24, -2], [-12, -14]], 0.6, 3], ['walkB', [[-34, 6], [-46, -6]], 0.55, 4]], walkShadow: { sun: [0.45, 0.5, 1.4], color: 0x8a8474, opacity: 0.5 }, flicker: 0 });
   });
 
   // ============ 12. 코너 살롱 (뉴욕의 모퉁이) ============
