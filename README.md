@@ -58,7 +58,7 @@ python3 -m http.server 8767
 앱에 녹화 모드(`?rec`)가 있어, 그림마다 정해진 시간(기본 90초) 동안 숏을 바꿔 가며 천천히 보여 준 화면을 프레임 단위로 뽑을 수 있습니다. 크롬과 ffmpeg만 있으면 됩니다(설치할 패키지 없음).
 
 1. 앱 서버를 띄웁니다: `python3 -m http.server 8767`
-2. 영상(1080p, 30fps): `node tools/rec/rec.mjs video _local/video/v.mp4 90 30 30 0 20` — 그림당 90초, 숏 30초, 20점 = 30분 (약 45분 걸림)
-3. 소리(실시간 녹음, 동시에 돌려도 됨): `PORT=9334 node tools/rec/rec.mjs audio _local/video/a.webm 90 30 20`
-4. 합치기(그림 제목 얹기, 음량 맞추기): `tools/.venv/bin/python tools/rec/mux.py _local/video/v.mp4 _local/video/a.webm _local/video/titles.tsv _local/video/최종.mp4 90`
+2. 영상(1080p, 30fps): `node tools/rec/rec.mjs video _local/video/v.mp4 30 30 30 0 60` — 그림당 30초씩 20점을 차례로 세 바퀴(60장면) = 30분, 바퀴마다 다른 구도 (약 35분 걸림)
+3. 소리(실시간 녹음, 동시에 돌려도 됨): `PORT=9334 node tools/rec/rec.mjs audio _local/video/a.webm 30 30 60`
+4. 합치기(그림 제목 얹기, 음량 맞추기): `tools/.venv/bin/python tools/rec/mux.py _local/video/v.mp4 _local/video/a.webm _local/video/titles60.tsv _local/video/최종.mp4 30`
    - `titles.tsv`는 `번호<TAB>한국어 제목<TAB>원제 · 연도` 한 줄씩입니다.
